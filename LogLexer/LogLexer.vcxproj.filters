@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Config">
+      <UniqueIdentifier>{5B3C957A-31F8-59C2-80B4-C0006012B80E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{0214196A-9608-5978-B7F2-D0AB8F3F1F86}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shared">
+      <UniqueIdentifier>{FEE7DF72-1C20-5147-B32D-60B2F59E36F9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shared\npp">
+      <UniqueIdentifier>{39E3190C-8CB9-5C1E-85A8-C25146EE0F34}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="core">
+      <UniqueIdentifier>{7ABBC537-9754-5FC6-AB84-420B87D24E83}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="plugin">
+      <UniqueIdentifier>{3F4D89B1-2DAD-5708-BA17-7F56D17A6B2F}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\core\LogLevels.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\LogLexer.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\plugin\PluginMain.cpp"><Filter>plugin</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\core\LogLevels.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\LogLexer.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\plugin\resource.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Color.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\DocumentPaneInterop.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\IconCache.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\IniFile.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\NppApi.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\StringUtil.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Theme.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Types.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Docking.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\DockingDlgInterface.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\ILexer.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Notepad_plus_msgs.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\PluginInterface.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Sci_Position.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Scintilla.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\StaticDialog.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Window.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\dockingResource.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\menuCmdID.h"><Filter>Shared\npp</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="src\plugin\LogLexer.rc"><Filter>Resources</Filter></ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\plugin\LogLexer.def"><Filter>Resources</Filter></None>
+    <None Include="config\LogLexer.xml"><Filter>Config</Filter></None>
+  </ItemGroup>
+</Project>

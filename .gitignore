@@ -1,0 +1,31 @@
+# Build output (Visual Studio and CMake)
+bin/
+obj/
+build/
+out/
+x64/
+ARM64/
+Win32/
+Debug/
+Release/
+ipch/
+CMakeUserPresets.json
+
+# Visual Studio local state
+.vs/
+*.user
+*.aps
+*.VC.db
+*.VC.opendb
+*.sdf
+*.opensdf
+*.suo
+
+# Other IDEs (JetBrains Rider/CLion, VS Code)
+.idea/
+.vscode/
+vs/
+
+# Python
+__pycache__/
+*.pyc

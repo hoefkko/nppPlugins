@@ -1,0 +1,138 @@
+// Document Pane plugin for Notepad++
+// Copyright (C) 2026 Document Pane contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The texts below are placeholders for the dialog editor: every control's
+// text is set at run time from Strings.h, which holds all UI strings.
+
+#include <windows.h>
+#include <commctrl.h>
+#include "resource.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+// ---------------------------------------------------------------------------
+// Icons
+// ---------------------------------------------------------------------------
+IDI_PANE_L          ICON "../../res/pane_light.ico"
+IDI_PANE_D          ICON "../../res/pane_dark.ico"
+IDI_NEW_L           ICON "../../res/new_light.ico"
+IDI_NEW_D           ICON "../../res/new_dark.ico"
+IDI_OPEN_L          ICON "../../res/open_light.ico"
+IDI_OPEN_D          ICON "../../res/open_dark.ico"
+IDI_SAVE_L          ICON "../../res/save_light.ico"
+IDI_SAVE_D          ICON "../../res/save_dark.ico"
+IDI_SAVEAS_L        ICON "../../res/saveas_light.ico"
+IDI_SAVEAS_D        ICON "../../res/saveas_dark.ico"
+IDI_PREV_L          ICON "../../res/prev_light.ico"
+IDI_PREV_D          ICON "../../res/prev_dark.ico"
+IDI_NEXT_L          ICON "../../res/next_light.ico"
+IDI_NEXT_D          ICON "../../res/next_dark.ico"
+IDI_SHOWACTIVE_L    ICON "../../res/showactive_light.ico"
+IDI_SHOWACTIVE_D    ICON "../../res/showactive_dark.ico"
+IDI_MODIFIED        ICON "../../../Shared/res/modified.ico"
+IDI_READONLY        ICON "../../../Shared/res/readonly.ico"
+IDI_UNTITLED        ICON "../../../Shared/res/untitled.ico"
+
+IDB_PANE_TOOLBAR    BITMAP "../../res/pane_toolbar.bmp"
+
+// ---------------------------------------------------------------------------
+// The docking panel. Its controls are created at run time.
+// ---------------------------------------------------------------------------
+IDD_DOCUMENTPANE DIALOGEX 0, 0, 160, 300
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+EXSTYLE WS_EX_TOOLWINDOW
+CAPTION "Documents"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+END
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+IDD_SETTINGS DIALOGEX 0, 0, 260, 218
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Document Pane Settings"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "", IDC_SHADING_GROUP, 7, 7, 246, 72
+    AUTOCHECKBOX    "Background shading", IDC_SHADING_ENABLE, 14, 6, 100, 10
+    LTEXT           "Viewed documents' shade:", IDC_VIEWSHADE_LABEL, 16, 24, 130, 10
+    PUSHBUTTON      "", IDC_VIEWSHADE, 150, 21, 40, 14, BS_OWNERDRAW
+    LTEXT           "Modified documents' shade:", IDC_EDITSHADE_LABEL, 16, 42, 130, 10
+    PUSHBUTTON      "", IDC_EDITSHADE, 150, 39, 40, 14, BS_OWNERDRAW
+    PUSHBUTTON      "Default colours", IDC_RESETCOLORS, 150, 58, 96, 14
+
+    GROUPBOX        "List", IDC_LIST_GROUP, 7, 86, 246, 102
+    LTEXT           "Sort by:", IDC_SORTBY_LABEL, 16, 102, 60, 10
+    COMBOBOX        IDC_SORTBY, 80, 100, 120, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "Untitled documents first", IDC_UNTITLEDFIRST, 16, 120, 228, 10
+    AUTOCHECKBOX    "Show toolbar", IDC_SHOWTOOLBAR, 16, 135, 228, 10
+    AUTOCHECKBOX    "Show close button on hovering", IDC_CLOSEBUTTON, 16, 150, 228, 10
+    AUTOCHECKBOX    "Middle click to close documents", IDC_MIDDLECLICK, 16, 165, 228, 10
+
+    DEFPUSHBUTTON   "OK", IDOK, 89, 196, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 145, 196, 50, 14
+    PUSHBUTTON      "Apply", IDC_APPLY, 201, 196, 50, 14
+END
+
+// ---------------------------------------------------------------------------
+// Close Untitled Documents
+// ---------------------------------------------------------------------------
+IDD_CLOSEUNTITLED DIALOGEX 0, 0, 240, 150
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Close Untitled Documents"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "", IDC_CU_TEXT, 7, 7, 226, 20
+    LISTBOX         IDC_CU_LIST, 7, 30, 226, 90, LBS_NOINTEGRALHEIGHT | LBS_NOSEL | WS_VSCROLL | WS_TABSTOP
+    DEFPUSHBUTTON   "Save...", IDC_CU_SAVE, 73, 128, 50, 14
+    PUSHBUTTON      "Discard", IDC_CU_DISCARD, 128, 128, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 183, 128, 50, 14
+END
+
+// ---------------------------------------------------------------------------
+// About
+// ---------------------------------------------------------------------------
+IDD_ABOUT DIALOGEX 0, 0, 260, 110
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About Document Pane"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    ICON            "", IDC_ABOUT_ICON, 10, 10, 21, 20, SS_ICON | SS_REALSIZEIMAGE
+    LTEXT           "Document Pane", IDC_ABOUT_TITLE, 42, 10, 210, 12
+    LTEXT           "", IDC_ABOUT_TEXT, 42, 26, 210, 42
+    CONTROL         "", IDC_ABOUT_LINK, "SysLink", WS_TABSTOP, 42, 72, 210, 10
+    DEFPUSHBUTTON   "OK", IDOK, 203, 90, 50, 14
+END
+
+// ---------------------------------------------------------------------------
+// Version
+// ---------------------------------------------------------------------------
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     DP_VERSION_MAJOR, DP_VERSION_MINOR, DP_VERSION_PATCH, 0
+PRODUCTVERSION  DP_VERSION_MAJOR, DP_VERSION_MINOR, DP_VERSION_PATCH, 0
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_DLL
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription",  "Document Pane plugin for Notepad++"
+            VALUE "FileVersion",      DP_VERSION_STRING
+            VALUE "InternalName",     "DocumentPane.dll"
+            VALUE "LegalCopyright",   "Copyright (C) 2026 Document Pane contributors. GPL-3.0-or-later."
+            VALUE "OriginalFilename", "DocumentPane.dll"
+            VALUE "ProductName",      "Document Pane"
+            VALUE "ProductVersion",   DP_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

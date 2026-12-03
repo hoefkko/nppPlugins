@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{3226A363-7408-545F-B047-A86C2C151730}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shared">
+      <UniqueIdentifier>{1C8DF08D-5FA9-5326-BC4F-FA80E3A30DAB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shared\npp">
+      <UniqueIdentifier>{350DC350-8C9B-5C02-9FB4-CC616F5F45FE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="core">
+      <UniqueIdentifier>{E8961B90-6DF2-5A4D-AAF7-571AB8876067}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="plugin">
+      <UniqueIdentifier>{BF6B1149-E699-55EB-A349-561AFA603A1E}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\core\Matcher.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\MenuText.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\PathQuery.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\Query.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\TextTransforms.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\UsageHistory.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\plugin\Palette.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\PaletteDlg.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\PluginMain.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\Providers.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\Color.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\IconCache.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\IniFile.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\NppApi.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\StringUtil.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\Theme.cpp"><Filter>Shared</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\core\Matcher.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\MenuText.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\PathQuery.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\Query.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\TextTransforms.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\UsageHistory.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\plugin\Palette.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\PaletteDlg.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\Strings.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\resource.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Color.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\DocumentPaneInterop.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\IconCache.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\IniFile.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\NppApi.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\StringUtil.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Theme.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Types.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Docking.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\DockingDlgInterface.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\ILexer.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Notepad_plus_msgs.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\PluginInterface.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Sci_Position.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Scintilla.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\StaticDialog.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Window.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\dockingResource.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\menuCmdID.h"><Filter>Shared\npp</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="src\plugin\CommandPalette.rc"><Filter>Resources</Filter></ResourceCompile>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+; Log Lexer plugin for Notepad++
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; The Lexilla functions are __stdcall, which decorates their names in 32-bit
+; builds (_GetLexerCount@0). Notepad++ looks them up undecorated, so they are
+; exported here by name. The plugin functions use __declspec(dllexport).
+EXPORTS
+	GetLexerCount
+	GetLexerName
+	GetLexerFactory
+	CreateLexer

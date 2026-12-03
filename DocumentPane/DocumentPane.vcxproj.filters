@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{15C56BB6-CA86-5BA4-A231-EB68B47E38AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shared">
+      <UniqueIdentifier>{057A098A-8C7C-5D30-813D-CAFD6F07CF19}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shared\npp">
+      <UniqueIdentifier>{86C21F7B-1B7B-56F5-A8F4-F1D24D31C86D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="core">
+      <UniqueIdentifier>{D3C86350-45CE-5634-897E-2474CA0A7627}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="plugin">
+      <UniqueIdentifier>{FE479081-FCAF-5C10-B21E-B1C14861A4B1}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\core\Collator.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\DocumentFilter.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\DocumentList.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\DocumentModel.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\DocumentSorter.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\NameDisambiguator.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\Settings.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\core\ShadingHistory.cpp"><Filter>core</Filter></ClCompile>
+    <ClCompile Include="src\plugin\AboutDlg.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\CloseUntitledDlg.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\Controller.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\DocumentPaneDlg.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\DragDrop.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\PluginMain.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\SettingsDlg.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="src\plugin\ShellUtil.cpp"><Filter>plugin</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\Color.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\IconCache.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\IniFile.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\NppApi.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\StringUtil.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\common\Theme.cpp"><Filter>Shared</Filter></ClCompile>
+    <ClCompile Include="..\Shared\npp\StaticDialog.cpp"><Filter>Shared\npp</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\core\Collator.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\DocumentFilter.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\DocumentList.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\DocumentModel.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\DocumentSorter.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\NameDisambiguator.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\Settings.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\core\ShadingHistory.h"><Filter>core</Filter></ClInclude>
+    <ClInclude Include="src\plugin\AboutDlg.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\CloseUntitledDlg.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\Controller.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\DocumentPaneDlg.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\DragDrop.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\SettingsDlg.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\ShellUtil.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\Strings.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="src\plugin\resource.h"><Filter>plugin</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Color.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\DocumentPaneInterop.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\IconCache.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\IniFile.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\NppApi.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\StringUtil.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Theme.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\common\Types.h"><Filter>Shared</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Docking.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\DockingDlgInterface.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\ILexer.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Notepad_plus_msgs.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\PluginInterface.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Sci_Position.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Scintilla.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\StaticDialog.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\Window.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\dockingResource.h"><Filter>Shared\npp</Filter></ClInclude>
+    <ClInclude Include="..\Shared\npp\menuCmdID.h"><Filter>Shared\npp</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="src\plugin\DocumentPane.rc"><Filter>Resources</Filter></ResourceCompile>
+  </ItemGroup>
+</Project>

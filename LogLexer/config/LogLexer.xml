@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Log Lexer plugin for Notepad++: the "Log" language and its styles.
+    Copy to plugins\Config\LogLexer.xml (%AppData%\Notepad++\plugins\Config\ for an
+    installed Notepad++, <Notepad++ folder>\plugins\Config\ for a portable one).
+
+    Styles 1-5 are the light colour set, 11-15 the dark one (both from the
+    "Log (Light)" and "Log (Dark)" user-defined languages). The plugin uses the
+    dark set when the editor background (Global Styles > Default Style) is dark.
+    colorStyle: 0 = use the theme's colours, 1 = foreground only (theme background),
+    3 = foreground and background. Edit them in Settings > Style Configurator > Log.
+-->
+<NotepadPlus>
+    <Languages>
+        <Language name="Log" ext="log nlog" commentLine="" />
+    </Languages>
+    <LexerStyles>
+        <LexerType name="Log" desc="Log" excluded="no">
+            <WordsStyle name="DEFAULT" styleID="0" fgColor="1F1C1B" bgColor="FFFFFF" colorStyle="0" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="INFO" styleID="1" fgColor="006E28" bgColor="FFFFFF" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="DEBUG" styleID="2" fgColor="0057AE" bgColor="FFFFFF" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="WARNING" styleID="3" fgColor="B08000" bgColor="FFFFFF" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="ERROR" styleID="4" fgColor="BF0303" bgColor="FFFFFF" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="FATAL" styleID="5" fgColor="BF0303" bgColor="F7E6E6" colorStyle="3" fontName="" fontStyle="1" fontSize="" />
+            <WordsStyle name="INFO (DARK)" styleID="11" fgColor="27AE60" bgColor="232629" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="DEBUG (DARK)" styleID="12" fgColor="2980B9" bgColor="232629" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="WARNING (DARK)" styleID="13" fgColor="C45B00" bgColor="232629" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="ERROR (DARK)" styleID="14" fgColor="DA4453" bgColor="232629" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
+            <WordsStyle name="FATAL (DARK)" styleID="15" fgColor="95DA4C" bgColor="4D1F24" colorStyle="3" fontName="" fontStyle="1" fontSize="" />
+        </LexerType>
+    </LexerStyles>
+</NotepadPlus>
