@@ -172,7 +172,8 @@ void Controller::notify(SCNotification* n)
 				if (n->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
 				{
 					const DocId id = bufferOfScintilla(hwndFrom);
-					if (_model.contains(id) && _history.touchEdit(id, ::GetTickCount64()) && _settings.shadingEnabled)
+					if (!_ownEdit && _model.contains(id) && _history.touchEdit(id, ::GetTickCount64()) &&
+					    _settings.shadingEnabled)
 						refreshPane(kRefreshRepaint);
 				}
 				break;
@@ -325,6 +326,12 @@ void Controller::notify(SCNotification* n)
 					// to the other view): the reconcile pass drops it then.
 					scheduleReconcile();
 				}
+				else if (_settings.sort.order == SortOrder::TabOrder)
+				{
+					// A tab dragged to the other view is not announced with
+					// NPPN_DOCORDERCHANGED; it is activated there.
+					scheduleReconcile();
+				}
 				const unsigned views = _api.visibleViews();
 				if (views != _visibleViews)
 				{
@@ -427,6 +434,7 @@ void Controller::buildInitialList()
 		addDocument(id, &statuses);
 
 	_visibleViews = _api.visibleViews();
+	_model.setTabOrder(_api.allBuffers());
 	_model.applyCustomOrderKeys(_settings.customOrder);
 	restoreHistories();
 	_active = _api.currentBuffer();
@@ -637,6 +645,9 @@ void Controller::reconcile()
 		if (!_model.contains(id))
 			changed |= addDocument(id);
 	}
+	// `ids` is in tab order (main view, then the other view): Tab Order follows
+	// it. A moved tab arrives here through NPPN_DOCORDERCHANGED.
+	_model.setTabOrder(ids);
 	const DocId cur = _api.currentBuffer();
 	if (cur != _active && !_busy)
 		setActive(cur);
@@ -1200,6 +1211,8 @@ void Controller::setSortOrder(SortOrder order)
 	if (_settings.sort.order == order)
 		return;
 	_settings.sort.order = order;
+	if (order == SortOrder::TabOrder)
+		_model.setTabOrder(_api.allBuffers());
 	_list.setSortOptions(_settings.sort);
 	saveSettings();
 	refreshPane(kRefreshRows | kRefreshSelection);
@@ -1221,13 +1234,198 @@ void Controller::clearHistory()
 	refreshPane(kRefreshRepaint);
 }
 
+bool Controller::canReorderRows() const noexcept
+{
+	return _settings.sort.order == SortOrder::CustomSorting || _settings.sort.order == SortOrder::TabOrder;
+}
+
+std::pair<int, int> Controller::dropRange(DocId moved) const
+{
+	const int n = static_cast<int>(_list.displayCount());
+	if (_settings.sort.order != SortOrder::TabOrder)
+		return { 0, n };
+
+	// The list shows the main view's tabs first, then the other view's. A tab
+	// can only be moved along its own tab bar, so the row stays in its block.
+	std::unordered_set<DocId> main;
+	if (_api.viewVisible(MAIN_VIEW))
+	{
+		const int count = _api.documentCount(MAIN_VIEW);
+		for (int i = 0; i < count; ++i)
+			main.insert(_api.bufferAt(MAIN_VIEW, i));
+	}
+	const bool movedInMain = main.count(moved) != 0;
+	int first = -1;
+	int last = -1;
+	for (int row = 0; row < n; ++row)
+	{
+		const DocId id = _list.displayAt(static_cast<size_t>(row));
+		if (id == kNoDoc || (main.count(id) != 0) != movedInMain)
+			continue;
+		if (first < 0)
+			first = row;
+		last = row;
+	}
+	if (first < 0)
+		return { 0, n };
+	return { first, last + 1 };
+}
+
 void Controller::moveDocumentBefore(DocId moved, DocId before)
 {
+	if (_settings.sort.order == SortOrder::TabOrder)
+	{
+		moveTabBefore(moved, before);
+		return;
+	}
 	if (_model.moveBefore(moved, before))
 	{
 		saveSettings();
 		refreshPane(kRefreshRows | kRefreshSelection);
 	}
+}
+
+void Controller::moveTabBefore(DocId moved, DocId before)
+{
+	// The tab the list shows for the document: the main view's when it is in both views.
+	const DocPos from = _api.position(moved, MAIN_VIEW);
+	if (!from.valid())
+		return;
+	const int count = _api.documentCount(from.view);
+	int beforeIndex = count; // the end of the tab bar
+	if (before != kNoDoc)
+	{
+		const DocPos b = _api.position(before, from.view);
+		if (b.valid() && b.view == from.view)
+			beforeIndex = b.index;
+		else if (from.view != MAIN_VIEW)
+			beforeIndex = 0; // dropped in front of a row of the main view
+	}
+	const int steps = tabDropTarget(from.index, beforeIndex, count) - from.index;
+	if (steps == 0)
+		return;
+
+	// Notepad++ has no "move tab to index": the active tab is moved one place
+	// at a time with its own commands.
+	const DocId prev = _api.currentBuffer();
+	const int prevView = _api.currentView();
+	{
+		BusyScope busy(*this);
+		if (!_api.activateInView(moved, from.view))
+			return;
+		const int cmd = steps > 0 ? IDM_VIEW_TAB_MOVEFORWARD : IDM_VIEW_TAB_MOVEBACKWARD;
+		for (int i = 0; i < (steps > 0 ? steps : -steps); ++i)
+			_api.menuCommand(cmd);
+		restoreActive(prev, prevView);
+	}
+	_model.setTabOrder(_api.allBuffers());
+	refreshPane(kRefreshRows | kRefreshSelection);
+	_api.focusEditor();
+}
+
+void Controller::saveDocuments(const std::vector<DocId>& ids)
+{
+	if (!_ready)
+		return;
+	const DocId prev = _api.currentBuffer();
+	const int prevView = _api.currentView();
+	{
+		BusyScope busy(*this);
+		for (DocId id : ids)
+		{
+			if (!_model.contains(id) || !_api.activate(id))
+				continue;
+			// Notepad++ saves only what has unsaved changes. An untitled document
+			// gets its Save As dialog; an untouched one has nothing to save.
+			const bool untitled = _model.find(id)->untitled;
+			const bool dirty = _api.sciCurrent(SCI_GETMODIFY) != 0;
+			if (untitled && !dirty)
+				continue;
+			_api.menuCommand(IDM_FILE_SAVE);
+			if (untitled)
+			{
+				refreshPath(id);
+				const Document* d = _model.find(id);
+				if (!d || d->untitled)
+					break; // the user cancelled the Save As dialog: stop here
+			}
+		}
+		restoreActive(prev, prevView);
+	}
+	_api.focusEditor();
+}
+
+void Controller::copyLocations(const std::vector<DocId>& ids)
+{
+	std::wstring text;
+	for (DocId id : ids)
+	{
+		const Document* d = _model.find(id);
+		if (!d)
+			continue;
+		if (!text.empty())
+			text += L"\r\n";
+		text += d->path;
+	}
+	if (!text.empty())
+		copyTextToClipboard(_api.npp(), text);
+}
+
+void Controller::moveToOtherView(const std::vector<DocId>& ids)
+{
+	if (!_ready)
+		return;
+	const DocId prev = _api.currentBuffer();
+	const int prevView = _api.currentView();
+	{
+		BusyScope busy(*this);
+
+		// When a document arrives in a view whose only document is untitled and
+		// unchanged, Notepad++ closes that one (Notepad_plus::loadBufferIntoView:
+		// meant for the empty "new 1" of a fresh view). An empty new document
+		// that is shown there, such as the one this command has just moved,
+		// would disappear when the next one follows. It is kept by giving it an
+		// unsaved change for the duration, which is taken back at the end.
+		struct Kept
+		{
+			DocId id;
+			int view;
+			bool hadHistory;
+		};
+		std::vector<Kept> kept;
+		_ownEdit = true;
+		for (DocId id : ids)
+		{
+			if (!_model.contains(id) || !_api.activate(id))
+				continue;
+			const int target = _api.currentView() == MAIN_VIEW ? SUB_VIEW : MAIN_VIEW;
+			if (_api.viewVisible(target) && _api.documentCount(target) == 1)
+			{
+				const DocId lone = _api.bufferAt(target, 0);
+				const Document* d = _model.find(lone);
+				if (lone != id && d && d->untitled && _api.sci(target, SCI_GETMODIFY) == 0 &&
+				    _api.sci(target, SCI_GETREADONLY) == 0)
+				{
+					const bool hadHistory = _api.sci(target, SCI_CANUNDO) != 0 || _api.sci(target, SCI_CANREDO) != 0;
+					_api.sci(target, SCI_INSERTTEXT, 0, reinterpret_cast<LPARAM>(" "));
+					kept.push_back(Kept{ lone, target, hadHistory });
+				}
+			}
+			_api.menuCommand(IDM_VIEW_GOTO_ANOTHER_VIEW);
+		}
+		for (const Kept& k : kept)
+		{
+			if (!_api.activateInView(k.id, k.view))
+				continue;
+			_api.sci(k.view, SCI_UNDO); // back at the save point: unchanged again
+			if (!k.hadHistory)
+				_api.sci(k.view, SCI_EMPTYUNDOBUFFER); // nothing to redo either
+		}
+		_ownEdit = false;
+		restoreActive(prev, prevView);
+	}
+	scheduleReconcile(); // a view may have been shown or hidden, and the tab order changed
+	_api.focusEditor();
 }
 
 std::optional<COLORREF> Controller::rowShade(DocId id, COLORREF listBack) const

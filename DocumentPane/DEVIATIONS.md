@@ -64,6 +64,16 @@ real API. Every such case is listed here.
     re-checks when the visible views change. (Found in testing: it showed up as
     a second "new 1" row.)
 
+12. **Moving empty new documents to the other view.** When a document arrives in a view
+    whose only document is untitled and has no unsaved changes, Notepad++ closes that
+    one (`Notepad_plus::loadBufferIntoView`; meant for the empty "new 1" of a fresh
+    view). With Move to Other View on several empty new documents, the first one moved
+    was closed when the second followed. The plugin keeps a document that is shown in the
+    other view (a hidden view's placeholder is still replaced) by inserting one character
+    into it for the duration (which makes it "modified") and undoing that at the end;
+    the undo history is emptied again when it was empty before. These changes do not
+    count as edits for the shading. (Found in testing.)
+
 ## Other decisions
 
 - **Sort keys** use `LCMapStringEx(LOCALE_NAME_USER_DEFAULT, LCMAP_SORTKEY |

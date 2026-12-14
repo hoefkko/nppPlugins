@@ -57,8 +57,10 @@ private:
 	// refresh
 	void processRefresh();
 	void syncRows();
+	void updateCount();                     // the number of documents after the panel title
 	void selectRow(int row, bool ensureVisible);
 	void showSelection(bool ensureVisible); // paints _selection / _selected into the list
+	void selectUntitled();                  // selects every untitled row that is shown
 	void captureSelection();                // reads the list's selection after a user change
 	std::vector<DocId> selectedDocuments() const; // visible selected rows, top to bottom
 	void closeSelected();
@@ -67,11 +69,15 @@ private:
 	// drawing
 	LRESULT onListCustomDraw(NMLVCUSTOMDRAW* cd);
 	void drawRow(HDC hdc, int row, const RECT& rc);
+	void drawSeparator(HDC hdc, const RECT& rc);
 	void drawCloseButton(HDC hdc, const RECT& rc, bool hot, COLORREF glyph);
 	LRESULT onToolbarCustomDraw(NMTBCUSTOMDRAW* cd);
 	RECT rowRect(int row) const;
 	RECT closeButtonRect(int row) const;
-	int rowAt(POINT clientPt) const;
+	int rowAt(POINT clientPt) const;        // the document row at a point, -1 for none and for the separator
+	int displayRowAt(POINT clientPt) const; // the same, separator row included
+	bool isSeparatorRow(int row) const;
+	void stepOffSeparator(bool up);         // keyboard: moves the focus on from the separator row
 	void fitColumn();
 	void clearHover();
 	void invalidateRow(int row);
@@ -107,6 +113,9 @@ private:
 	HBRUSH _panelBrush = nullptr;
 	HBRUSH _editBrush = nullptr;
 	HICON _tabIcon = nullptr;
+	// Text after the title ("37", "5 of 37"). Notepad++ keeps the pointer it got
+	// when the panel was registered, so the text is changed in place.
+	wchar_t _addInfo[48]{};
 	Palette _pal;
 
 	UINT _dpi = 96;
@@ -126,12 +135,14 @@ private:
 
 	unsigned _pendingFlags = 0;
 	bool _refreshPosted = false;
+	bool _fitPosted = false; // WM_DP_FITCOLUMN is in the message queue
 
 	// drag and drop
 	ListDropTarget* _dropTarget = nullptr;
 	bool _oleInitialized = false;
 	DocId _dragDoc = kNoDoc;
 	int _insertIndex = -1;
+	std::pair<int, int> _dropRange{ 0, 0 }; // insertion indices allowed for the dragged row
 	ULONGLONG _lastAutoScroll = 0;
 
 	OpenWithList _openWith;

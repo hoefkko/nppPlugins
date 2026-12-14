@@ -29,7 +29,7 @@ void DocumentList::rebuild()
 	std::vector<const Document*> docs;
 	docs.reserve(_model.size());
 	for (const auto& d : _model.documents())
-		if (_filter.matches(d->displayName))
+		if (_filter.matches(d->fileName, d->path))
 			docs.push_back(d.get());
 	sortDocuments(docs, _options);
 
@@ -37,11 +37,18 @@ void DocumentList::rebuild()
 	_rows.reserve(docs.size());
 	_rowOf.clear();
 	_rowOf.reserve(docs.size());
+	size_t untitled = 0;
 	for (const auto* d : docs)
 	{
 		_rowOf[d->id] = static_cast<int>(_rows.size());
 		_rows.push_back(d->id);
+		if (d->untitled)
+			++untitled;
 	}
+	// The untitled documents are the first rows then: the separator comes
+	// right after them, unless one of the two groups is empty.
+	const bool separate = _options.effectiveUntitledFirst() && untitled > 0 && untitled < docs.size();
+	_separatorRow = separate ? static_cast<int>(untitled) : -1;
 	_builtRevision = _model.revision();
 	_dirty = false;
 }
@@ -58,6 +65,22 @@ int DocumentList::rowOf(DocId id) const
 {
 	auto it = _rowOf.find(id);
 	return it == _rowOf.end() ? -1 : it->second;
+}
+
+DocId DocumentList::displayAt(size_t displayRow) const
+{
+	if (_separatorRow < 0)
+		return at(displayRow);
+	const auto separator = static_cast<size_t>(_separatorRow);
+	if (displayRow == separator)
+		return kNoDoc;
+	return at(displayRow > separator ? displayRow - 1 : displayRow);
+}
+
+int DocumentList::displayRowOf(DocId id) const
+{
+	const int row = rowOf(id);
+	return _separatorRow >= 0 && row >= _separatorRow ? row + 1 : row;
 }
 
 DocId DocumentList::neighbour(DocId active, bool forward) const

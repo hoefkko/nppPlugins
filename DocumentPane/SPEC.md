@@ -27,14 +27,20 @@ out of scope for now, but the model keeps each document's folder so it can be ad
   loads are batched (collect, then apply on a 0 ms timer). Must stay instant with 2,000
   documents: owner-data ListView, cached sort keys.
 - Row: state icon (modified > read-only > shell file-type icon; untitled = plain page),
-  file name, `name (2)` counter for duplicate names (Kate style, disappears when no
-  longer needed), tooltip with full path plus "modified by another application" /
+  file name, and for a file name that several open documents share the folder that tells
+  them apart, dimmed: `app.xml — server\conf` (the shortest end of the path that no other
+  document of that name has; gone when the name is no longer shared). Kate's `name (2)`
+  counter is not shown any more; it is still the display name that sorting uses and that
+  other plugins get. Tooltip with full path plus "modified by another application" /
   "deleted on disk". Missing or unloadable files are drawn dimmed.
 - **The active document is always the selected row**, highlighted even without focus.
   A click activates and returns focus to the editor; the panel only keeps focus via
   Show Active Document, Filter Documents, or a click in the filter field.
 - Multiple selection (Ctrl/Shift+click, Ctrl+A) for closing several documents with one
-  combined Save / Discard / Cancel question. It never changes the active document.
+  combined Save / Discard / Cancel question, and for Save, Copy Full Path Names (one
+  per line) and Move to Other View. It never changes the active document.
+- The panel's title shows the number of documents (`Documents - 37`), or how many of them
+  the filter shows (`Documents - 5 of 37`).
 
 ### Recently used shading (Kate's formula)
 - Two histories, most recent first, max **10** each: **viewed** (activated) and
@@ -47,13 +53,25 @@ out of scope for now, but the model keeps each document's folder so it can be ad
   Clear History empties them.
 
 ### Sorting and filtering
-- Sort orders: Document Name (default), Document Path, Opening Order, Custom Sorting.
+- Sort orders: Document Name (default), Document Path, Opening Order, Custom Sorting, Tab Order.
   Name and path compare case-insensitively, locale-aware, natural numbers (`file2` < `file10`).
-- *Untitled Documents First* puts never-saved documents on top; disabled with Custom Sorting.
+- *Untitled Documents First* puts never-saved documents on top; disabled with Custom Sorting
+  and Tab Order. A separator like a menu's (an empty row with a line across its middle)
+  stands between the untitled documents and the others. It is shown only when both groups
+  have visible rows, cannot be selected, clicked or hovered, and the keyboard skips it.
 - Custom Sorting: drag rows to reorder (insertion marker); new documents go to the end;
   order is saved by full path (untitled by name).
-- Filter: case-insensitive regex on the displayed name, substring fallback when the
+- Tab Order: the order of the tabs on Notepad++'s tab bars, main view first, then the other
+  view (a document cloned to both views is listed at its first tab). Moving a tab moves its
+  row (`NPPN_DOCORDERCHANGED`, then the positions are read again). Dragging a row moves
+  its tab: Notepad++ has no "move tab to index", so the tab is activated, moved one place
+  at a time with Move Tab Forward/Backward, and the previous document is activated again.
+  A row stays within the rows of its own view (a tab cannot change tab bars this way).
+- Filter: case-insensitive regex on the file name, substring fallback when the
   regex is invalid, no error shown. Never changes the active document.
+  With a forward slash in the text the full path is matched instead, each slash standing
+  for either path separator (`server/conf/`). The backslash cannot be that sign: it is the
+  regex escape character.
 - Previous/Next Document follow the panel's visible order, wrap around, and work
   while the panel is hidden.
 
@@ -67,7 +85,11 @@ out of scope for now, but the model keeps each document's folder so it can be ad
 - Close Untitled Documents: empty ones close silently; for ones with text, one dialog
   (Save… / Discard / Cancel). Discard empties the buffer first so Notepad++ doesn't ask again.
 - Context menu: Open With ▸, Open…, Copy Location, Rename…, Delete, Reload, Open
-  Containing Folder, Close, Close Other, Print…, Sort By ▸, Clear History. Pin Document
+  Containing Folder, Close, Close Other, Print…, Sort By ▸, Clear History. On a multiple
+  selection: Close / Save N Selected Documents, Copy Full Path Names, Move to Other View.
+  Move to Other View is also there for a single document. Select Untitled Documents
+  (always in the menu) selects every untitled row that is shown, in any sort order. Empty new documents moved
+  together all arrive (see `DEVIATIONS.md`, 12). Pin Document
   is left out (no API to read the pinned state).
 - Drag a saved document out as `CF_HDROP`; files dropped from Explorer are opened.
 

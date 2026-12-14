@@ -82,3 +82,65 @@ TEST_CASE("A document open in both views is one row")
 	CHECK(f.model.size() == 1);
 	CHECK(nameOf(f, 7) == L"x.txt");
 }
+
+namespace {
+std::wstring hintOf(Fixture& f, DocId id)
+{
+	return f.model.find(id)->folderHint;
+}
+} // namespace
+
+TEST_CASE("Folder hint: the shortest end of the folder that tells same-named files apart")
+{
+	Fixture f;
+	f.open(1, L"C:\\work\\server\\conf\\app.xml");
+	CHECK(hintOf(f, 1).empty()); // the name is not shared
+
+	f.open(2, L"C:\\work\\client\\conf\\app.xml");
+	CHECK(hintOf(f, 1) == L"server\\conf");
+	CHECK(hintOf(f, 2) == L"client\\conf");
+
+	// Each document takes only what it needs.
+	f.open(3, L"D:\\other\\App.XML");
+	CHECK(hintOf(f, 3) == L"other");
+	CHECK(hintOf(f, 1) == L"server\\conf");
+
+	// Other names and untitled documents get none.
+	f.open(4, L"C:\\work\\server\\conf\\other.xml");
+	f.open(5, L"new 1");
+	CHECK(hintOf(f, 4).empty());
+	CHECK(hintOf(f, 5).empty());
+
+	// The counter names stay as they were (sorting, other plugins).
+	CHECK(nameOf(f, 2) == L"app.xml (2)");
+
+	// The group shrinks to one: the hint goes.
+	f.model.remove(2);
+	f.model.remove(3);
+	CHECK(hintOf(f, 1).empty());
+}
+
+TEST_CASE("Folder hint: case-insensitive, whole folder when one folder is the end of the other")
+{
+	Fixture f;
+	f.open(1, L"C:\\conf\\app.xml");
+	f.open(2, L"C:\\work\\CONF\\app.xml");
+	// "conf" is shared (ignoring case); the first has nothing more than its drive.
+	CHECK(hintOf(f, 1) == L"C:\\conf");
+	CHECK(hintOf(f, 2) == L"work\\CONF");
+
+	// Same folder name on two drives.
+	Fixture g;
+	g.open(1, L"C:\\data\\log.txt");
+	g.open(2, L"D:\\data\\log.txt");
+	CHECK(hintOf(g, 1) == L"C:\\data");
+	CHECK(hintOf(g, 2) == L"D:\\data");
+
+	// A rename joins and leaves the group.
+	g.open(3, L"D:\\x\\other.txt");
+	g.model.setPath(3, L"D:\\x\\log.txt");
+	CHECK(hintOf(g, 3) == L"x");
+	g.model.setPath(3, L"D:\\x\\different.txt");
+	CHECK(hintOf(g, 3).empty());
+	CHECK(hintOf(g, 1) == L"C:\\data");
+}

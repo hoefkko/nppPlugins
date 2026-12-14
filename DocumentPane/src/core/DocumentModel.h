@@ -16,6 +16,8 @@
 #include "NameDisambiguator.h"
 #include "Types.h"
 
+#include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -23,13 +25,17 @@
 
 namespace dp {
 
+// Tab position of a document whose tab has not been read yet: it sorts last.
+inline constexpr std::int64_t kNoTabRank = std::numeric_limits<std::int64_t>::max();
+
 struct Document
 {
 	DocId id = kNoDoc;
 	std::wstring path;        // full path; for an untitled document its Notepad++ name ("new 1")
 	std::wstring fileName;    // name without folder
 	std::wstring folder;      // folder without trailing separator; empty when untitled
-	std::wstring displayName; // fileName plus " (2)" etc. when needed
+	std::wstring displayName; // fileName plus " (2)" etc. when needed (sorting, other plugins)
+	std::wstring folderHint;  // what tells it apart when the file name is shared: "server\conf"; else empty
 
 	bool untitled = false;      // a new document that was never saved
 	bool modified = false;      // unsaved changes
@@ -40,6 +46,7 @@ struct Document
 
 	std::uint64_t openSeq = 0;  // opening order in this session
 	std::int64_t customRank = 0; // position in the user's custom order
+	std::int64_t tabRank = kNoTabRank; // position on Notepad++'s tab bars (see setTabOrder)
 
 	std::string nameKey; // collation key of displayName
 	std::string pathKey; // collation key of path
@@ -86,6 +93,13 @@ public:
 	bool setLoadFailed(DocId id, bool v) { return setFlag(id, &Document::loadFailed, v); }
 
 	void clear();
+
+	// ---- tab order ---------------------------------------------------------
+	// Records the order of the documents on the tab bars: `order` lists them
+	// as the tabs show them. Documents that are not listed keep their place
+	// after the listed ones (a new document, until its tab position is read).
+	// Returns true when a position changed.
+	bool setTabOrder(const std::vector<DocId>& order);
 
 	// ---- custom order ------------------------------------------------------
 	// All documents in custom order.

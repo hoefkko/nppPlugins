@@ -110,6 +110,8 @@ public:
 	void addToolbarIcon(int cmdId, HBITMAP bmp, HICON icon, HICON iconDark) const;
 	void registerDockingDialog(tTbData& data) const;
 	void showDockingDialog(HWND hwnd, bool show) const;
+	// Makes Notepad++ read the dialog's caption texts again (tTbData::pszAddInfo).
+	void updateDockingDialog(HWND hwnd) const;
 	void addModelessDialog(HWND hwnd, bool add) const;
 	unsigned nppVersion() const; // HIWORD major, LOWORD minor (as NPPM_GETNPPVERSION)
 

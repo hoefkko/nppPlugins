@@ -24,6 +24,7 @@ namespace dp {
 namespace {
 
 constexpr UINT WM_DP_REFRESH = WM_APP + 10;
+constexpr UINT WM_DP_FITCOLUMN = WM_APP + 11;
 constexpr UINT_PTR kSubclassId = 0x44504E31; // 'DPN1'
 constexpr UINT_PTR kHoverTimerId = 0x44504E48; // 'DPNH': hover check while the cursor is over a tooltip
 
@@ -52,9 +53,15 @@ enum : UINT
 	ID_CTX_SORT_PATH,
 	ID_CTX_SORT_OPENING,
 	ID_CTX_SORT_CUSTOM,
+	ID_CTX_SORT_TAB,
 	ID_CTX_UNTITLEDFIRST,
 	ID_CTX_CLEARHISTORY,
 	ID_CTX_CLOSESELECTED,
+	ID_CTX_SAVESELECTED,
+	ID_CTX_COPYLOCATIONS,
+	ID_CTX_MOVETOOTHERVIEW,    // the multiple selection
+	ID_CTX_MOVEONETOOTHERVIEW, // the clicked document
+	ID_CTX_SELECTUNTITLED,
 };
 
 struct ToolbarButton
@@ -132,9 +139,9 @@ void DocumentPaneDlg::createPanel(int /*menuCmdId*/, int funcItemIndex)
 
 	_data.pszName = _pluginName.c_str();
 	_data.dlgID = funcItemIndex;
-	_data.uMask = DWS_DF_CONT_LEFT | DWS_ICONTAB | DWS_USEOWNDARKMODE;
+	_data.uMask = DWS_DF_CONT_LEFT | DWS_ICONTAB | DWS_ADDINFO | DWS_USEOWNDARKMODE;
 	_data.hIconTab = _tabIcon;
-	_data.pszAddInfo = nullptr;
+	_data.pszAddInfo = _addInfo;
 	_data.pszModuleName = getPluginFileName();
 	_c.api().registerDockingDialog(_data);
 	// Let Notepad++ route keyboard messages through IsDialogMessage for the
@@ -391,7 +398,7 @@ void DocumentPaneDlg::processRefresh()
 
 DocId DocumentPaneDlg::docAt(int row) const
 {
-	return row < 0 ? kNoDoc : _c.list().at(static_cast<size_t>(row));
+	return row < 0 ? kNoDoc : _c.list().displayAt(static_cast<size_t>(row));
 }
 
 void DocumentPaneDlg::syncRows()
@@ -400,11 +407,27 @@ void DocumentPaneDlg::syncRows()
 	list.rebuildIfNeeded();
 	// Owner-data list: only the count changes; rows are drawn from the model.
 	// NOINVALIDATEALL/NOSCROLL keep the scroll position and avoid flicker.
-	ListView_SetItemCountEx(_list, static_cast<int>(list.size()), LVSICF_NOINVALIDATEALL | LVSICF_NOSCROLL);
+	ListView_SetItemCountEx(_list, static_cast<int>(list.displayCount()), LVSICF_NOINVALIDATEALL | LVSICF_NOSCROLL);
 	fitColumn(); // the vertical scroll bar may have appeared or gone
-	if (_hotRow >= static_cast<int>(list.size()))
+	if (_hotRow >= static_cast<int>(list.displayCount()))
 		_hotRow = -1;
 	showSelection(false);
+	updateCount();
+}
+
+void DocumentPaneDlg::updateCount()
+{
+	const int shown = static_cast<int>(_c.list().size());
+	const int all = static_cast<int>(_c.model().size());
+	wchar_t text[std::size(_addInfo)]{};
+	if (_c.list().filter().empty())
+		::swprintf_s(text, str::PanelCountFmt, all);
+	else
+		::swprintf_s(text, str::PanelCountFilteredFmt, shown, all);
+	if (::wcscmp(text, _addInfo) == 0)
+		return;
+	::wcscpy_s(_addInfo, text);
+	_c.api().updateDockingDialog(_hSelf);
 }
 
 void DocumentPaneDlg::selectRow(int row, bool ensureVisible)
@@ -437,14 +460,14 @@ void DocumentPaneDlg::selectActive(bool ensureVisible)
 	_selected = active;
 	_selection.clear(); // a new active document ends a multiple selection
 	// A filtered-out active document leaves the list without a selection.
-	selectRow(_c.list().rowOf(_selected), ensureVisible);
+	selectRow(_c.list().displayRowOf(_selected), ensureVisible);
 }
 
 void DocumentPaneDlg::showSelection(bool ensureVisible)
 {
 	if (_selection.size() <= 1)
 	{
-		selectRow(_c.list().rowOf(_selected), ensureVisible);
+		selectRow(_c.list().displayRowOf(_selected), ensureVisible);
 		return;
 	}
 	const DocumentList& list = _c.list();
@@ -452,11 +475,11 @@ void DocumentPaneDlg::showSelection(bool ensureVisible)
 	ListView_SetItemState(_list, -1, 0, LVIS_SELECTED);
 	for (DocId id : _selection)
 	{
-		const int row = list.rowOf(id);
+		const int row = list.displayRowOf(id);
 		if (row >= 0)
 			ListView_SetItemState(_list, row, LVIS_SELECTED, LVIS_SELECTED);
 	}
-	const int focus = list.rowOf(_selected);
+	const int focus = list.displayRowOf(_selected);
 	if (focus >= 0)
 	{
 		ListView_SetItemState(_list, focus, LVIS_FOCUSED, LVIS_FOCUSED);
@@ -464,6 +487,25 @@ void DocumentPaneDlg::showSelection(bool ensureVisible)
 			ListView_EnsureVisible(_list, focus, FALSE);
 	}
 	_ignoreSelChange = false;
+}
+
+void DocumentPaneDlg::selectUntitled()
+{
+	std::vector<DocId> untitled;
+	for (DocId id : _c.list().rows())
+	{
+		const Document* d = _c.model().find(id);
+		if (d && d->untitled)
+			untitled.push_back(id);
+	}
+	if (untitled.empty())
+		return;
+	// Like a selection made with Ctrl+click: the active document stays active.
+	// The list gets the focus, so Delete and the menu key act on the selection.
+	_selected = untitled.front();
+	_selection = std::move(untitled);
+	showSelection(true);
+	::SetFocus(_list);
 }
 
 void DocumentPaneDlg::captureSelection()
@@ -546,6 +588,18 @@ RECT DocumentPaneDlg::closeButtonRect(int row) const
 
 int DocumentPaneDlg::rowAt(POINT clientPt) const
 {
+	// The separator is not a row to hover, click or open a menu on.
+	const int row = displayRowAt(clientPt);
+	return isSeparatorRow(row) ? -1 : row;
+}
+
+bool DocumentPaneDlg::isSeparatorRow(int row) const
+{
+	return row >= 0 && row == _c.list().separatorDisplayRow();
+}
+
+int DocumentPaneDlg::displayRowAt(POINT clientPt) const
+{
 	// Computed from the row geometry instead of LVM_HITTEST: the list view's
 	// hit test ends at the column's right edge, which can lag behind the client
 	// width (scroll bar shown or hidden), so the end of a row could miss.
@@ -553,7 +607,7 @@ int DocumentPaneDlg::rowAt(POINT clientPt) const
 	::GetClientRect(_list, &client);
 	if (!::PtInRect(&client, clientPt))
 		return -1;
-	const int count = static_cast<int>(_c.list().size());
+	const int count = static_cast<int>(_c.list().displayCount());
 	if (count <= 0)
 		return -1;
 	const int top = ListView_GetTopIndex(_list);
@@ -611,7 +665,7 @@ LRESULT DocumentPaneDlg::onListCustomDraw(NMLVCUSTOMDRAW* cd)
 		{
 			if (_dragDoc != kNoDoc && _insertIndex >= 0)
 			{
-				const int n = static_cast<int>(_c.list().size());
+				const int n = static_cast<int>(_c.list().displayCount());
 				int y = 0;
 				if (n == 0)
 					y = 0;
@@ -641,6 +695,11 @@ LRESULT DocumentPaneDlg::onListCustomDraw(NMLVCUSTOMDRAW* cd)
 
 void DocumentPaneDlg::drawRow(HDC hdc, int row, const RECT& rc)
 {
+	if (isSeparatorRow(row))
+	{
+		drawSeparator(hdc, rc);
+		return;
+	}
 	const DocId id = docAt(row);
 	const Document* d = _c.model().find(id);
 	if (!d)
@@ -686,12 +745,64 @@ void DocumentPaneDlg::drawRow(HDC hdc, int row, const RECT& rc)
 	HGDIOBJ oldFont = ::SelectObject(hdc, _font);
 	::SetBkMode(hdc, TRANSPARENT);
 	::SetTextColor(hdc, text);
-	::DrawTextW(hdc, d->displayName.c_str(), static_cast<int>(d->displayName.size()), &textRc,
-	            DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX | DT_LEFT);
+	const UINT format = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX | DT_LEFT;
+	::DrawTextW(hdc, d->fileName.c_str(), static_cast<int>(d->fileName.size()), &textRc, format);
+	if (!d->folderHint.empty())
+	{
+		// Another open document has this file name: the folder that tells them
+		// apart follows, dimmed.
+		SIZE nameSize{};
+		::GetTextExtentPoint32W(hdc, d->fileName.c_str(), static_cast<int>(d->fileName.size()), &nameSize);
+		RECT hintRc = textRc;
+		hintRc.left += nameSize.cx + scaleForDpi(6, _dpi);
+		if (hintRc.right - hintRc.left >= scaleForDpi(24, _dpi))
+		{
+			const std::wstring hint = str::FolderHintPrefix + d->folderHint;
+			if (!selected)
+				::SetTextColor(hdc, _pal.dimText);
+			::DrawTextW(hdc, hint.c_str(), static_cast<int>(hint.size()), &hintRc, format);
+		}
+	}
 	::SelectObject(hdc, oldFont);
 
 	if (showClose)
 		drawCloseButton(hdc, closeButtonRect(row), _hotClose, text);
+}
+
+void DocumentPaneDlg::drawSeparator(HDC hdc, const RECT& rc)
+{
+	// Like a menu separator: an empty row with a line across its middle, set
+	// in from both sides. Never drawn as selected, hot or shaded.
+	HBRUSH back = ::CreateSolidBrush(_pal.listBack);
+	::FillRect(hdc, &rc, back);
+	::DeleteObject(back);
+
+	const int inset = scaleForDpi(8, _dpi);
+	const int thickness = std::max(1, scaleForDpi(1, _dpi));
+	RECT line{ rc.left + inset, 0, rc.right - inset, 0 };
+	line.top = rc.top + (rc.bottom - rc.top - thickness) / 2;
+	line.bottom = line.top + thickness;
+	if (line.right <= line.left)
+		return;
+	HBRUSH br = ::CreateSolidBrush(_pal.dimText);
+	::FillRect(hdc, &line, br);
+	::DeleteObject(br);
+}
+
+void DocumentPaneDlg::stepOffSeparator(bool up)
+{
+	const int sep = _c.list().separatorDisplayRow();
+	if (sep < 0 || ListView_GetNextItem(_list, -1, LVNI_FOCUSED) != sep)
+		return;
+	// The separator always has a document row on both sides.
+	const int target = up ? sep - 1 : sep + 1;
+	_ignoreSelChange = true;
+	if (::GetKeyState(VK_SHIFT) >= 0)
+		ListView_SetItemState(_list, -1, 0, LVIS_SELECTED); // Shift keeps the range
+	ListView_SetItemState(_list, target, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+	ListView_EnsureVisible(_list, target, FALSE);
+	_ignoreSelChange = false;
+	captureSelection();
 }
 
 void DocumentPaneDlg::drawCloseButton(HDC hdc, const RECT& rc, bool hot, COLORREF glyph)
@@ -806,6 +917,11 @@ INT_PTR CALLBACK DocumentPaneDlg::run_dlgProc(UINT message, WPARAM wParam, LPARA
 			processRefresh();
 			return TRUE;
 
+		case WM_DP_FITCOLUMN:
+			_fitPosted = false;
+			fitColumn();
+			return TRUE;
+
 		case WM_DESTROY:
 			_c.api().addModelessDialog(_hSelf, false);
 			if (_dropTarget)
@@ -840,7 +956,7 @@ INT_PTR CALLBACK DocumentPaneDlg::run_dlgProc(UINT message, WPARAM wParam, LPARA
 				if (pt.x == -1 && pt.y == -1)
 				{
 					// keyboard (Shift+F10 / menu key): the selected row
-					row = _c.list().rowOf(_selected);
+					row = _c.list().displayRowOf(_selected);
 					RECT rc = row >= 0 ? rowRect(row) : RECT{ 0, 0, 0, 0 };
 					pt = { rc.left + scaleForDpi(16, _dpi), rc.bottom };
 					::ClientToScreen(_list, &pt);
@@ -900,7 +1016,7 @@ INT_PTR DocumentPaneDlg::onNotify(NMHDR* hdr)
 				{
 					const Document* d = _c.model().find(docAt(di->item.iItem));
 					if (d && di->item.pszText && di->item.cchTextMax > 0)
-						wcsncpy_s(di->item.pszText, static_cast<size_t>(di->item.cchTextMax), d->displayName.c_str(), _TRUNCATE);
+						wcsncpy_s(di->item.pszText, static_cast<size_t>(di->item.cchTextMax), d->fileName.c_str(), _TRUNCATE);
 				}
 				return 0;
 			}
@@ -912,13 +1028,13 @@ INT_PTR DocumentPaneDlg::onNotify(NMHDR* hdr)
 				if (!(fi->lvfi.flags & (LVFI_STRING | LVFI_PARTIAL)) || !fi->lvfi.psz)
 					return -1;
 				const std::wstring needle = fi->lvfi.psz;
-				const int n = static_cast<int>(_c.list().size());
+				const int n = static_cast<int>(_c.list().displayCount());
 				for (int k = 0; k < n; ++k)
 				{
 					const int row = (fi->iStart + k) % n;
 					const Document* d = _c.model().find(docAt(row));
-					if (d && d->displayName.size() >= needle.size() &&
-					    ::CompareStringOrdinal(d->displayName.c_str(), static_cast<int>(needle.size()), needle.c_str(),
+					if (d && d->fileName.size() >= needle.size() &&
+					    ::CompareStringOrdinal(d->fileName.c_str(), static_cast<int>(needle.size()), needle.c_str(),
 					                           static_cast<int>(needle.size()), TRUE) == CSTR_EQUAL)
 						return row;
 				}
@@ -1126,7 +1242,7 @@ LRESULT DocumentPaneDlg::listProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 			}
 			if (wParam == VK_RETURN)
 			{
-				activateRow(_c.list().rowOf(_selected));
+				activateRow(_c.list().displayRowOf(_selected));
 				return 0;
 			}
 			if (wParam == VK_ESCAPE)
@@ -1135,6 +1251,13 @@ LRESULT DocumentPaneDlg::listProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 				selectActive(true);
 				_c.api().focusEditor();
 				return 0;
+			}
+			if (wParam == VK_UP || wParam == VK_DOWN || wParam == VK_PRIOR || wParam == VK_NEXT)
+			{
+				// The control moves the focus; it must not stop on the separator.
+				const LRESULT r = ::DefSubclassProc(hwnd, msg, wParam, lParam);
+				stepOffSeparator(wParam == VK_UP || wParam == VK_PRIOR);
+				return r;
 			}
 			break;
 
@@ -1234,6 +1357,8 @@ LRESULT DocumentPaneDlg::listProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 		case WM_LBUTTONDBLCLK:
 		{
 			const POINT pt{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+			if (isSeparatorRow(displayRowAt(pt)))
+				return 0; // a click on the separator selects nothing
 			const int row = rowAt(pt);
 			if (_c.settings().closeButtonOnHover && row >= 0)
 			{
@@ -1273,6 +1398,13 @@ LRESULT DocumentPaneDlg::listProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 			_pressedCloseRow = -1;
 			break;
 
+		case WM_RBUTTONDOWN:
+			// Not selected by a right click either; the context menu of the empty
+			// area opens (WM_CONTEXTMENU still follows the button's release).
+			if (isSeparatorRow(displayRowAt(POINT{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) })))
+				return 0;
+			break;
+
 		case WM_MBUTTONDOWN:
 			if (_c.settings().middleClickCloses)
 				return 0;
@@ -1290,11 +1422,18 @@ LRESULT DocumentPaneDlg::listProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
 			break;
 
 		case WM_SIZE:
-		{
-			const LRESULT r = ::DefSubclassProc(hwnd, msg, wParam, lParam);
-			fitColumn();
-			return r;
-		}
+			// The column is fitted later, not from here. The control sends
+			// WM_SIZE from inside its own scroll update when the vertical scroll
+			// bar appears or goes (the item count changed). Changing the column
+			// width at that moment starts a second scroll update inside the
+			// first, and the scroll offset is then corrected twice: the top
+			// index ends up negative and the rows are no longer painted.
+			if (!_fitPosted && _hSelf)
+			{
+				_fitPosted = true;
+				::PostMessageW(_hSelf, WM_DP_FITCOLUMN, 0, 0);
+			}
+			break;
 
 		case WM_NCDESTROY:
 			::KillTimer(hwnd, kHoverTimerId);
@@ -1337,7 +1476,7 @@ LRESULT DocumentPaneDlg::filterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 			}
 			if (wParam == VK_DOWN)
 			{
-				if (_c.list().size() > 0 && _c.list().rowOf(_selected) < 0)
+				if (_c.list().displayCount() > 0 && _c.list().displayRowOf(_selected) < 0)
 				{
 					_selected = docAt(0);
 					_selection.clear();
@@ -1348,8 +1487,8 @@ LRESULT DocumentPaneDlg::filterProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 			}
 			if (wParam == VK_RETURN)
 			{
-				int row = _c.list().rowOf(_selected);
-				if (row < 0 && _c.list().size() > 0)
+				int row = _c.list().displayRowOf(_selected);
+				if (row < 0 && _c.list().displayCount() > 0)
 					row = 0;
 				activateRow(row);
 				return 0;
@@ -1392,6 +1531,10 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 		wchar_t text[128];
 		::swprintf_s(text, str::CtxCloseSelectedFmt, static_cast<int>(selection.size()));
 		::AppendMenuW(menu, MF_STRING, ID_CTX_CLOSESELECTED, text);
+		::swprintf_s(text, str::CtxSaveSelectedFmt, static_cast<int>(selection.size()));
+		::AppendMenuW(menu, MF_STRING, ID_CTX_SAVESELECTED, text);
+		::AppendMenuW(menu, MF_STRING, ID_CTX_COPYLOCATIONS, str::CtxCopyFullPathNames);
+		::AppendMenuW(menu, MF_STRING, ID_CTX_MOVETOOTHERVIEW, str::CtxMoveToOtherView);
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 	}
 	else if (d && !d->untitled)
@@ -1429,6 +1572,7 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 		// right label.
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_OPENFOLDER, str::CtxOpenFolder);
+		::AppendMenuW(menu, MF_STRING, ID_CTX_MOVEONETOOTHERVIEW, str::CtxMoveToOtherView);
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_CLOSE, str::CtxClose);
 		::AppendMenuW(menu, MF_STRING | (_c.model().size() > 1 ? 0u : MF_GRAYED), ID_CTX_CLOSEOTHER, str::CtxCloseOther);
@@ -1438,9 +1582,25 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 	}
 	else if (d)
 	{
+		::AppendMenuW(menu, MF_STRING, ID_CTX_MOVEONETOOTHERVIEW, str::CtxMoveToOtherView);
+		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_CLOSE, str::CtxClose);
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 	}
+
+	// For every sort order: with Tab Order the untitled documents are not together.
+	bool anyUntitled = false;
+	for (DocId id : _c.list().rows())
+	{
+		const Document* u = _c.model().find(id);
+		if (u && u->untitled)
+		{
+			anyUntitled = true;
+			break;
+		}
+	}
+	::AppendMenuW(menu, MF_STRING | (anyUntitled ? 0u : MF_GRAYED), ID_CTX_SELECTUNTITLED, str::CtxSelectUntitled);
+	::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
 	const SortOptions& so = _c.settings().sort;
 	HMENU sortMenu = ::CreatePopupMenu();
@@ -1448,6 +1608,7 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_PATH, str::SortPath);
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_OPENING, str::SortOpening);
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_CUSTOM, str::SortCustom);
+	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_TAB, str::SortTab);
 	UINT checked = ID_CTX_SORT_NAME;
 	switch (so.order)
 	{
@@ -1455,11 +1616,12 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 		case SortOrder::DocumentPath: checked = ID_CTX_SORT_PATH; break;
 		case SortOrder::OpeningOrder: checked = ID_CTX_SORT_OPENING; break;
 		case SortOrder::CustomSorting: checked = ID_CTX_SORT_CUSTOM; break;
+		case SortOrder::TabOrder: checked = ID_CTX_SORT_TAB; break;
 	}
-	::CheckMenuRadioItem(sortMenu, ID_CTX_SORT_NAME, ID_CTX_SORT_CUSTOM, checked, MF_BYCOMMAND);
+	::CheckMenuRadioItem(sortMenu, ID_CTX_SORT_NAME, ID_CTX_SORT_TAB, checked, MF_BYCOMMAND);
 	::AppendMenuW(sortMenu, MF_SEPARATOR, 0, nullptr);
 	::AppendMenuW(sortMenu,
-	              MF_STRING | (so.untitledFirst ? MF_CHECKED : 0u) | (so.order == SortOrder::CustomSorting ? MF_GRAYED : 0u),
+	              MF_STRING | (so.untitledFirst ? MF_CHECKED : 0u) | (so.appliesUntitledFirst() ? 0u : MF_GRAYED),
 	              ID_CTX_UNTITLEDFIRST, str::CtxUntitledFirst);
 	::AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sortMenu), str::CtxSortBy);
 	if (_c.settings().shadingEnabled)
@@ -1498,11 +1660,17 @@ void DocumentPaneDlg::runContextCommand(int cmd, DocId doc)
 		case ID_CTX_CLOSE: _c.closeDocument(doc); break;
 		case ID_CTX_CLOSEOTHER: _c.closeOtherDocuments(doc); break;
 		case ID_CTX_CLOSESELECTED: closeSelected(); break;
+		case ID_CTX_SAVESELECTED: _c.saveDocuments(selectedDocuments()); break;
+		case ID_CTX_COPYLOCATIONS: _c.copyLocations(selectedDocuments()); break;
+		case ID_CTX_MOVETOOTHERVIEW: _c.moveToOtherView(selectedDocuments()); break;
+		case ID_CTX_MOVEONETOOTHERVIEW: _c.moveToOtherView({ doc }); break;
+		case ID_CTX_SELECTUNTITLED: selectUntitled(); break;
 		case ID_CTX_PRINT: _c.printDocument(doc); break;
 		case ID_CTX_SORT_NAME: _c.setSortOrder(SortOrder::DocumentName); break;
 		case ID_CTX_SORT_PATH: _c.setSortOrder(SortOrder::DocumentPath); break;
 		case ID_CTX_SORT_OPENING: _c.setSortOrder(SortOrder::OpeningOrder); break;
 		case ID_CTX_SORT_CUSTOM: _c.setSortOrder(SortOrder::CustomSorting); break;
+		case ID_CTX_SORT_TAB: _c.setSortOrder(SortOrder::TabOrder); break;
 		case ID_CTX_UNTITLEDFIRST: _c.setUntitledFirst(!_c.settings().sort.untitledFirst); break;
 		case ID_CTX_CLEARHISTORY: _c.clearHistory(); break;
 		default: break;
@@ -1519,7 +1687,7 @@ void DocumentPaneDlg::beginDrag(int row)
 	const Document* d = _c.model().find(doc);
 	if (!d || !_dropTarget)
 		return;
-	const bool canReorder = _c.settings().sort.order == SortOrder::CustomSorting;
+	const bool canReorder = _c.canReorderRows();
 	const bool canExport = !d->untitled && !d->deletedOnDisk;
 	if (!canReorder && !canExport)
 		return;
@@ -1538,8 +1706,9 @@ void DocumentPaneDlg::beginDrag(int row)
 
 	auto* source = new DropSource();
 	// Marks the drag as internal: dropping on the list itself reorders (Custom
-	// Sorting) or does nothing (other sort orders).
+	// Sorting, Tab Order) or does nothing (other sort orders).
 	_dragDoc = doc;
+	_dropRange = _c.dropRange(doc);
 	_dropTarget->activeSource = source;
 	_insertIndex = -1;
 	DWORD effect = DROPEFFECT_NONE;
@@ -1554,7 +1723,7 @@ void DocumentPaneDlg::beginDrag(int row)
 
 bool DocumentPaneDlg::dragOver(POINT pt)
 {
-	if (_dragDoc == kNoDoc || _c.settings().sort.order != SortOrder::CustomSorting)
+	if (_dragDoc == kNoDoc || !_c.canReorderRows())
 	{
 		if (_insertIndex != -1)
 		{
@@ -1582,7 +1751,7 @@ bool DocumentPaneDlg::dragOver(POINT pt)
 		}
 	}
 
-	const int n = static_cast<int>(_c.list().size());
+	const int n = static_cast<int>(_c.list().displayCount());
 	int index = n;
 	const int row = rowAt(pt);
 	if (row >= 0)
@@ -1594,6 +1763,7 @@ bool DocumentPaneDlg::dragOver(POINT pt)
 	{
 		index = ListView_GetTopIndex(_list);
 	}
+	index = std::clamp(index, _dropRange.first, _dropRange.second);
 	if (index != _insertIndex)
 	{
 		_insertIndex = index;
@@ -1615,7 +1785,7 @@ void DocumentPaneDlg::dragDrop(POINT pt)
 {
 	if (!dragOver(pt))
 		return;
-	const int n = static_cast<int>(_c.list().size());
+	const int n = static_cast<int>(_c.list().displayCount());
 	const int index = std::clamp(_insertIndex, 0, n);
 	const DocId before = index < n ? docAt(index) : kNoDoc;
 	const DocId moved = _dragDoc;

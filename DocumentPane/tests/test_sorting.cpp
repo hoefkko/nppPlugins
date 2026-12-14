@@ -74,6 +74,37 @@ TEST_CASE("Custom Sorting: new documents at the end, moveBefore, saved keys")
 	CHECK(g.names(custom) == W({ L"charlie.txt", L"new 1", L"Delta.txt", L"echo.txt", L"new.txt" }));
 }
 
+TEST_CASE("Tab Order: follows the tab bars, unplaced documents last, untitled first ignored")
+{
+	Fixture f;
+	openSample(f);
+	const SortOptions tab{ SortOrder::TabOrder, false };
+	// No tab positions known yet: opening order.
+	CHECK(f.names(tab) == W({ L"charlie.txt", L"new 1", L"bravo.txt", L"Delta.txt", L"new 2" }));
+
+	CHECK(f.model.setTabOrder({ 5, 3, 1, 4, 2 }));
+	CHECK(f.names(tab) == W({ L"new 2", L"bravo.txt", L"charlie.txt", L"Delta.txt", L"new 1" }));
+	CHECK(f.names({ SortOrder::TabOrder, true }) == f.names(tab)); // Untitled Documents First is ignored
+
+	// The same order again changes nothing (no rebuild of the list).
+	const auto revision = f.model.revision();
+	CHECK_FALSE(f.model.setTabOrder({ 5, 3, 1, 4, 2 }));
+	CHECK(f.model.revision() == revision);
+
+	// A tab is moved: bravo to the end.
+	CHECK(f.model.setTabOrder({ 5, 1, 4, 2, 3 }));
+	CHECK(f.names(tab) == W({ L"new 2", L"charlie.txt", L"Delta.txt", L"new 1", L"bravo.txt" }));
+
+	// A new document stays last until its tab position is read; unknown IDs are skipped.
+	f.open(6, L"C:\\x\\echo.txt");
+	CHECK(f.names(tab).back() == L"echo.txt");
+	CHECK(f.model.setTabOrder({ 6, 99, 5, 1, 4, 2, 3 }));
+	CHECK(f.names(tab) == W({ L"echo.txt", L"new 2", L"charlie.txt", L"Delta.txt", L"new 1", L"bravo.txt" }));
+
+	// Settings key.
+	CHECK(sortOrderFromKey(sortOrderKey(SortOrder::TabOrder)) == SortOrder::TabOrder);
+}
+
 TEST_CASE("Untitled Documents First with every sort order")
 {
 	Fixture f;
@@ -87,6 +118,65 @@ TEST_CASE("Untitled Documents First with every sort order")
 	// Ignored with Custom Sorting.
 	CHECK(f.names({ SortOrder::CustomSorting, true }) ==
 	      W({ L"charlie.txt", L"new 1", L"bravo.txt", L"Delta.txt", L"new 2" }));
+}
+
+TEST_CASE("Separator row between the untitled documents and the others")
+{
+	Fixture f;
+	openSample(f); // IDs 2 and 5 are untitled, 1, 3 and 4 are saved
+	CHECK(f.names({ SortOrder::DocumentName, true }) ==
+	      W({ L"new 1", L"new 2", L"bravo.txt", L"charlie.txt", L"Delta.txt" }));
+
+	// Display rows: new 1, new 2, separator, bravo, charlie, Delta.
+	CHECK(f.list.size() == 5);
+	CHECK(f.list.displayCount() == 6);
+	CHECK(f.list.separatorDisplayRow() == 2);
+	CHECK(f.list.displayAt(0) == 2);
+	CHECK(f.list.displayAt(1) == 5);
+	CHECK(f.list.displayAt(2) == kNoDoc);
+	CHECK(f.list.displayAt(3) == 3);
+	CHECK(f.list.displayAt(5) == 4);
+	CHECK(f.list.displayAt(6) == kNoDoc);
+	CHECK(f.list.displayRowOf(5) == 1);
+	CHECK(f.list.displayRowOf(3) == 3);
+	CHECK(f.list.displayRowOf(4) == 5);
+	CHECK(f.list.displayRowOf(99) == -1);
+	// The document rows and Previous/Next do not know the separator.
+	CHECK(f.list.rowOf(3) == 2);
+	CHECK(f.list.next(5) == 3);
+	CHECK(f.list.previous(3) == 5);
+
+	// Not without "Untitled Documents First", and not where it does not apply.
+	for (const SortOptions o : { SortOptions{ SortOrder::DocumentName, false }, SortOptions{ SortOrder::CustomSorting, true },
+	                             SortOptions{ SortOrder::TabOrder, true } })
+	{
+		f.names(o);
+		CHECK(f.list.separatorDisplayRow() == -1);
+		CHECK(f.list.displayCount() == 5);
+		CHECK(f.list.displayRowOf(4) == f.list.rowOf(4));
+		CHECK(f.list.displayAt(2) == f.list.at(2));
+	}
+
+	// It follows the visible rows: the filter hides one untitled document...
+	const SortOptions byName{ SortOrder::DocumentName, true };
+	f.list.setFilterText(L"new 2|txt");
+	CHECK(f.names(byName) == W({ L"new 2", L"bravo.txt", L"charlie.txt", L"Delta.txt" }));
+	CHECK(f.list.separatorDisplayRow() == 1);
+	// ...and there is no separator when only one of the two groups is visible.
+	f.list.setFilterText(L"new");
+	f.names(byName);
+	CHECK(f.list.separatorDisplayRow() == -1);
+	f.list.setFilterText(L"txt");
+	f.names(byName);
+	CHECK(f.list.separatorDisplayRow() == -1);
+	f.list.setFilterText(L"");
+
+	// No untitled documents left: no separator.
+	f.model.setPath(2, L"C:\\work\\a.txt");
+	f.model.setPath(5, L"C:\\work\\b.txt");
+	f.names(byName);
+	CHECK(f.list.separatorDisplayRow() == -1);
+	CHECK(f.list.displayCount() == 5);
 }
 
 TEST_CASE("An untitled document that gets saved moves to its normal place")
@@ -142,4 +232,21 @@ TEST_CASE("Sorting is stable for equal keys (opening order breaks ties)")
 	// Display names are "same.txt" and "same.txt (2)".
 	CHECK(f.names({ SortOrder::DocumentName, false }) == W({ L"same.txt", L"same.txt (2)" }));
 	CHECK(f.names({ SortOrder::DocumentPath, false }) == W({ L"same.txt (2)", L"same.txt" }));
+}
+
+TEST_CASE("Tab Order: where a dragged tab has to end")
+{
+	// Five tabs, the tab at index 1 is dragged.
+	CHECK(tabDropTarget(1, 0, 5) == 0); // in front of the first tab
+	CHECK(tabDropTarget(1, 1, 5) == 1); // in front of itself: stays
+	CHECK(tabDropTarget(1, 2, 5) == 1); // in front of its right neighbour: stays
+	CHECK(tabDropTarget(1, 3, 5) == 2);
+	CHECK(tabDropTarget(1, 5, 5) == 4); // at the end
+	CHECK(tabDropTarget(1, 99, 5) == 4);
+	CHECK(tabDropTarget(4, 0, 5) == 0);
+	CHECK(tabDropTarget(4, 5, 5) == 4);
+	CHECK(tabDropTarget(0, -3, 5) == 0);
+	// Nothing sensible to do: the tab stays.
+	CHECK(tabDropTarget(7, 0, 5) == 7);
+	CHECK(tabDropTarget(0, 0, 0) == 0);
 }

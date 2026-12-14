@@ -35,7 +35,10 @@ Next, Show Active Document), a filter field and the list.
 
 - Every open document of both views, once (a document cloned into both views is one row).
 - Icon: modified → red disk; read-only → lock; otherwise the Windows icon for the file type; untitled → a plain page.
-- Name: the file name; duplicates get a counter like Kate (`server.log`, `server.log (2)`).
+- Name: the file name. When several open documents have the same file name, each shows the folder
+  that tells it apart, dimmed: `app.xml — server\conf`, `app.xml — client\conf`.
+- The panel's title shows how many documents are open (`Documents - 37`), and while filtering how
+  many of them are shown (`Documents - 5 of 37`).
 - Tooltip: the full path, plus "modified by another application" / "deleted on disk" when that applies.
 - Files that no longer exist or could not be loaded are drawn with the disabled text colour.
 - The active document is always the selected row, in the highlight colour even without focus.
@@ -53,16 +56,27 @@ Next, Show Active Document), a filter field and the list.
   **Close N Selected Documents** in the right-click menu closes the selection with one
   combined question for the ones with unsaved changes (Save… / Discard / Cancel). Discard
   reloads saved files from disk and empties untitled ones, so Notepad++ doesn't ask again.
+  The same menu has **Save N Selected Documents** (untitled ones get Notepad++'s Save As dialog),
+  **Copy Full Path Names** (one per line) and **Move to Other View**. Move to Other View is also
+  in the menu of a single document.
+- **Select Untitled Documents** in the right-click menu selects all untitled documents that are
+  shown, also when they are spread over the list (Tab Order), ready for Delete or the commands above.
 - Right-click menu: Open With ▸, Open…, Copy Location, Rename…, Delete, Reload,
   Open Containing Folder, Close, Close Other, Print…, Sort By ▸, Clear History.
 - With **Custom Sorting**, rows can be dragged to a new place (insertion marker shown).
+  With **Tab Order**, dragging a row moves its tab on Notepad++'s tab bar (within its own view).
   A saved document can be dragged out to Explorer or another program (`CF_HDROP`).
   Files dropped from Explorer onto the list are opened.
-- Sort orders: Document Name (default), Document Path, Opening Order, Custom Sorting;
-  "Untitled Documents First" (not with Custom Sorting). Name and path sorting are
+- Sort orders: Document Name (default), Document Path, Opening Order, Custom Sorting, Tab Order;
+  "Untitled Documents First" (not with Custom Sorting or Tab Order) lists the never-saved
+  documents on top, with a separator (as in a menu) between them and the other documents. **Tab Order** lists the
+  documents as their tabs are arranged (main view first, then the other view) and follows when
+  a tab is moved. Name and path sorting are
   case-insensitive, locale-aware and use natural number order (`file2` before `file10`).
-- The filter matches the displayed name as a case-insensitive regular expression;
-  an invalid expression falls back to a plain substring match.
+- The filter matches the file name as a case-insensitive regular expression;
+  an invalid expression falls back to a plain substring match. With a forward slash in it,
+  the filter matches the full path instead, and `/` stands for either kind of slash:
+  `server/` shows everything in a folder named `server`, `conf/app` the `app…` files in `conf`.
 - Background shading of the 10 most recently viewed and edited documents, with Kate's formula.
 - Follows Notepad++'s dark mode, per-monitor DPI aware.
 
@@ -98,7 +112,7 @@ Plugins → Document Pane → Settings… (OK / Cancel / Apply):
 | Viewed documents' shade | 50 % of the list background mixed with `#9B59B6` |
 | Modified documents' shade | 50 % of the list background mixed with `#3DAEE9` |
 | Sort by | Document Name |
-| Untitled documents first | off (disabled with Custom Sorting) |
+| Untitled documents first | off (disabled with Custom Sorting and Tab Order) |
 | Show toolbar | on |
 | Show close button on hovering | off |
 | Middle click to close documents | off |
@@ -121,7 +135,7 @@ src/core/      UI-free logic, unit-tested (IniFile, StringUtil, colours: ../Shar
   DocumentFilter      regex / substring matching
   DocumentList        the flat sorted+filtered view of the model, Previous/Next navigation
   ShadingHistory      view/edit histories and the shading formula
-  NameDisambiguator   "name (2)"
+  NameDisambiguator   "name (2)" for other plugins, the folder hint for same-named files
   Collator            natural, case-insensitive sort keys (LCMapStringEx on Windows)
   Settings            DocumentPane.ini
 src/plugin/    Win32 side
@@ -191,6 +205,29 @@ second view next to `DocumentList`; nothing in the list logic depends on the fla
       Copy Location and the modified-on-disk check work.
 - [ ] Previous/Next with a filter (visible rows only, wrap-around; hidden active document starts at top/bottom).
 - [ ] Custom Sorting: drag rows, restart Notepad++, the order is kept. New documents go to the end.
+- [ ] Tab Order: the rows are in the order of the tabs. Drag a tab to another place, use Move Tab
+      Forward/Backward, open and close documents, move a document to the other view: the list follows.
+      Untitled Documents First is greyed out. Drag a row up and down: its tab moves to the same place
+      and the active document stays the same. With two views, the insertion marker does not leave
+      the rows of the dragged document's view.
+- [ ] Same file name in different folders: each row shows the folder that tells it apart, dimmed;
+      it disappears when only one of them is left open. Sorting and type-ahead still go by the name.
+- [ ] Title count: `Documents - N` follows opening and closing; with a filter it reads `n of N`.
+- [ ] Path filter: `folder/` shows the documents in that folder, untitled documents are hidden;
+      without a slash only the file name is matched.
+- [ ] Multiple selection menu: Save N Selected Documents (modified files are saved, an untitled one
+      asks for a name, Cancel stops), Copy Full Path Names (paste: one path per line), Move to Other View.
+      The active document is the same afterwards.
+- [ ] Select Untitled Documents: in Tab Order with saved and untitled documents mixed, the command
+      selects exactly the untitled rows and the active document stays active; Delete closes them. It is
+      greyed out when no untitled document is shown.
+- [ ] Move to Other View with empty new documents: with one view, create five new documents, select
+      `new 3` and `new 4`, Move to Other View: both are in the other view, none is closed and none
+      is marked modified. Also from the menu of a single row.
+- [ ] Untitled Documents First: a separator row (like a menu separator) stands between the untitled
+      documents and the others. It is not there when there are only untitled or only saved documents
+      (also after filtering). It cannot be clicked or selected; Up/Down and Page Up/Down skip it;
+      Shift+click and Ctrl+A across it select only documents.
 - [ ] Shading: view and edit several documents; Clear History removes all tints; Replace All in
       a document counts as an edit.
 - [ ] Middle click and hover close button (both off by default).
@@ -200,6 +237,10 @@ second view next to `DocumentList`; nothing in the list logic depends on the fla
       selection: one dialog; Save… saves (Save As for untitled), Discard closes without further questions,
       Cancel closes nothing. A plain click ends the multiple selection.
 - [ ] Panel visibility and dock position survive a restart.
+- [ ] Scroll bar going away: create more documents than the list can show (the list scrolls to
+      the last one), select most of them in the panel and close them in one go so that the rest
+      fits again: the remaining rows start at the top, with no blank space, and stay drawn without
+      hovering. Click the toolbar's New button: the new row appears at once.
 
 ## Deviations from the specification
 

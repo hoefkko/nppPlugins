@@ -52,6 +52,7 @@ void DocumentModel::refreshDisplayNames(const std::vector<DocId>& ids)
 			d->displayName = std::move(name);
 			d->nameKey = _collator.sortKey(d->displayName);
 		}
+		d->folderHint = d->untitled ? std::wstring() : _names.folderHint(id);
 	}
 }
 
@@ -74,7 +75,7 @@ bool DocumentModel::add(DocId id, const std::wstring& path)
 	const Document& d = *_docs.back();
 	if (!d.untitled)
 	{
-		auto more = _names.add(id, d.fileName, d.openSeq);
+		auto more = _names.add(id, d.fileName, d.folder, d.openSeq);
 		affected.insert(affected.end(), more.begin(), more.end());
 	}
 	refreshDisplayNames(affected);
@@ -109,7 +110,7 @@ bool DocumentModel::setPath(DocId id, const std::wstring& path)
 	applyPath(*d, path);
 	if (!d->untitled)
 	{
-		auto more = _names.add(id, d->fileName, d->openSeq);
+		auto more = _names.add(id, d->fileName, d->folder, d->openSeq);
 		affected.insert(affected.end(), more.begin(), more.end());
 	}
 	affected.push_back(id);
@@ -133,6 +134,27 @@ void DocumentModel::clear()
 	_index.clear();
 	_names.clear();
 	++_revision;
+}
+
+bool DocumentModel::setTabOrder(const std::vector<DocId>& order)
+{
+	bool changed = false;
+	std::int64_t rank = 0;
+	for (DocId id : order)
+	{
+		Document* d = findMutable(id);
+		if (!d)
+			continue;
+		if (d->tabRank != rank)
+		{
+			d->tabRank = rank;
+			changed = true;
+		}
+		++rank;
+	}
+	if (changed)
+		++_revision;
+	return changed;
 }
 
 std::vector<DocId> DocumentModel::customOrder() const

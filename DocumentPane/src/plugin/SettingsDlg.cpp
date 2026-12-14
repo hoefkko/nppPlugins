@@ -27,7 +27,7 @@ struct State
 
 // Combo order as in the specification.
 const SortOrder kComboOrders[] = { SortOrder::OpeningOrder, SortOrder::DocumentName, SortOrder::DocumentPath,
-	                               SortOrder::CustomSorting };
+	                               SortOrder::CustomSorting, SortOrder::TabOrder };
 
 const wchar_t* sortName(SortOrder o)
 {
@@ -37,6 +37,7 @@ const wchar_t* sortName(SortOrder o)
 		case SortOrder::DocumentPath: return str::SortPath;
 		case SortOrder::OpeningOrder: return str::SortOpening;
 		case SortOrder::CustomSorting: return str::SortCustom;
+		case SortOrder::TabOrder: return str::SortTab;
 	}
 	return str::SortName;
 }
@@ -64,8 +65,8 @@ void updateEnabling(HWND dlg)
 	const bool shading = checked(dlg, IDC_SHADING_ENABLE);
 	for (int id : { IDC_VIEWSHADE_LABEL, IDC_VIEWSHADE, IDC_EDITSHADE_LABEL, IDC_EDITSHADE, IDC_RESETCOLORS })
 		::EnableWindow(::GetDlgItem(dlg, id), shading);
-	// "Untitled documents first" does not apply to Custom Sorting.
-	::EnableWindow(::GetDlgItem(dlg, IDC_UNTITLEDFIRST), comboOrder(dlg) != SortOrder::CustomSorting);
+	// "Untitled documents first" does not apply to Custom Sorting and Tab Order.
+	::EnableWindow(::GetDlgItem(dlg, IDC_UNTITLEDFIRST), SortOptions{ comboOrder(dlg), false }.appliesUntitledFirst());
 }
 
 void readControls(HWND dlg, State& st)

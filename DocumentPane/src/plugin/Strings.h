@@ -13,6 +13,11 @@ namespace dp::str {
 // Plugin
 inline constexpr const wchar_t* PluginName = L"Document Pane";
 inline constexpr const wchar_t* PanelTitle = L"Documents";
+// Shown after the title: the number of documents, or "shown of all" while filtering.
+inline constexpr const wchar_t* PanelCountFmt = L"%d";
+inline constexpr const wchar_t* PanelCountFilteredFmt = L"%d of %d";
+// In front of the folder that tells same-named files apart: "app.xml — server\conf".
+inline constexpr const wchar_t* FolderHintPrefix = L"— ";
 inline constexpr const wchar_t* Version = L"1.0.0";
 // TODO before publishing: point this at the public repository.
 inline constexpr const wchar_t* SourceUrl = L"https://github.com/YOUR-ACCOUNT/npp-document-pane";
@@ -58,7 +63,11 @@ inline constexpr const wchar_t* CtxOpenFolder = L"Open Containing Folder";
 inline constexpr const wchar_t* CtxClose = L"Close";
 inline constexpr const wchar_t* CtxCloseOther = L"Close Other";
 inline constexpr const wchar_t* CtxCloseSelectedFmt = L"Close %d Selected Documents";
+inline constexpr const wchar_t* CtxSaveSelectedFmt = L"Save %d Selected Documents";
+inline constexpr const wchar_t* CtxCopyFullPathNames = L"Copy Full Path Names";
+inline constexpr const wchar_t* CtxMoveToOtherView = L"Move to Other View";
 inline constexpr const wchar_t* CtxPrint = L"Print…";
+inline constexpr const wchar_t* CtxSelectUntitled = L"Select Untitled Documents";
 inline constexpr const wchar_t* CtxSortBy = L"Sort By";
 inline constexpr const wchar_t* CtxUntitledFirst = L"Untitled Documents First";
 inline constexpr const wchar_t* CtxClearHistory = L"Clear History";
@@ -68,6 +77,7 @@ inline constexpr const wchar_t* SortName = L"Document Name";
 inline constexpr const wchar_t* SortPath = L"Document Path";
 inline constexpr const wchar_t* SortOpening = L"Opening Order";
 inline constexpr const wchar_t* SortCustom = L"Custom Sorting";
+inline constexpr const wchar_t* SortTab = L"Tab Order";
 
 // Settings dialog
 inline constexpr const wchar_t* SettingsTitle = L"Document Pane Settings";

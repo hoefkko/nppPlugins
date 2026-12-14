@@ -42,6 +42,19 @@ public:
 	// Row of a document, or -1 when it is filtered out or unknown.
 	int rowOf(DocId id) const;
 
+	// ---- display rows ------------------------------------------------------
+	// What the panel shows: the rows, plus a separator row between the untitled
+	// documents and the saved ones when "Untitled Documents First" is in effect
+	// and both groups have visible rows. The separator is not a document:
+	// rows(), rowOf() and Previous/Next do not know it.
+	size_t displayCount() const noexcept { return _rows.size() + (_separatorRow >= 0 ? 1 : 0); }
+	// Display row of the separator, or -1 when there is none.
+	int separatorDisplayRow() const noexcept { return _separatorRow; }
+	// The document on a display row; kNoDoc for the separator and past the end.
+	DocId displayAt(size_t displayRow) const;
+	// Display row of a document, or -1 when it is filtered out or unknown.
+	int displayRowOf(DocId id) const;
+
 	// Previous/Next Document. Moves through the visible rows only and wraps
 	// around. When `active` is not visible, Next starts at the top and
 	// Previous at the bottom. Returns kNoDoc when nothing is visible.
@@ -56,6 +69,7 @@ private:
 	DocumentFilter _filter;
 	std::vector<DocId> _rows;
 	std::unordered_map<DocId, int> _rowOf;
+	int _separatorRow = -1; // display row of the separator (= number of untitled rows), or -1
 	std::uint64_t _builtRevision = ~0ull;
 	bool _dirty = true;
 };

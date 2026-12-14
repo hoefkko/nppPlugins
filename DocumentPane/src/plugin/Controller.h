@@ -25,6 +25,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace dp {
@@ -110,7 +111,17 @@ public:
 	void setSortOrder(SortOrder order);
 	void setUntitledFirst(bool on);
 	void clearHistory();
+	// Rows can be dragged to a new place: Custom Sorting (the plugin's own order)
+	// and Tab Order (the tab is moved on Notepad++'s tab bar).
+	bool canReorderRows() const noexcept;
+	// Where a dragged row may be dropped: the first and the last insertion
+	// index (display rows). In Tab Order a tab stays on its own tab bar.
+	std::pair<int, int> dropRange(DocId moved) const;
 	void moveDocumentBefore(DocId moved, DocId before);
+	// On a multiple selection.
+	void saveDocuments(const std::vector<DocId>& ids);
+	void copyLocations(const std::vector<DocId>& ids);
+	void moveToOtherView(const std::vector<DocId>& ids);
 	void openFiles(const std::vector<std::wstring>& files);
 	void toolbarCommand(int nppMenuCmd);
 
@@ -155,6 +166,7 @@ private:
 	// Closing helpers
 	bool closeEverywhere(DocId id);
 	void restoreActive(DocId prev, int prevView);
+	void moveTabBefore(DocId moved, DocId before);
 	void runOnDocument(DocId id, int nppMenuCmd, bool returnToPrevious);
 
 	// Panel
@@ -183,6 +195,7 @@ private:
 	bool _ready = false;
 	bool _shuttingDown = false;
 	int _busy = 0;
+	bool _ownEdit = false; // a text change made by the plugin itself: not an edit by the user
 	DocId _active = kNoDoc;
 	bool _reconcilePending = false;
 	unsigned _visibleViews = 0; // NppApi::visibleViews() at the last check

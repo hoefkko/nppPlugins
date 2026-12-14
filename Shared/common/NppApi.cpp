@@ -231,6 +231,11 @@ void NppApi::registerDockingDialog(tTbData& data) const
 	send(NPPM_DMMREGASDCKDLG, 0, reinterpret_cast<LPARAM>(&data));
 }
 
+void NppApi::updateDockingDialog(HWND hwnd) const
+{
+	send(NPPM_DMMUPDATEDISPINFO, 0, reinterpret_cast<LPARAM>(hwnd));
+}
+
 void NppApi::showDockingDialog(HWND hwnd, bool show) const
 {
 	send(show ? NPPM_DMMSHOW : NPPM_DMMHIDE, 0, reinterpret_cast<LPARAM>(hwnd));
