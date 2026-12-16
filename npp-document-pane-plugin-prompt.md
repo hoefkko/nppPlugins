@@ -1,6 +1,6 @@
 # Prompt: build a "Document Pane" plugin for Notepad++
 
-You are an experienced Windows C++ developer who knows the Notepad++ plugin API well. Build a Notepad++ plugin named **Document Pane**. It adds a dockable panel that lists all open documents and behaves like the **Documents** panel of the KDE text editor Kate, in Kate's **list mode**. Kate's **tree mode** (documents grouped by folder) is out of scope for this version. Design the code so that a tree mode can be added later without rewriting the list logic (see "Architecture").
+You are an experienced Windows C++ developer who knows the Notepad++ plugin API well. Build a Notepad++ plugin named **Document Pane**. It adds a dockable panel that lists all open documents in a **list mode**: one row per document. A **tree mode** (documents grouped by folder) is out of scope for this version. Design the code so that a tree mode can be added later without rewriting the list logic (see "Architecture").
 
 Everything below is required unless it is marked **(optional)**. When a Notepad++ API detail in this prompt turns out to be wrong for the current Notepad++ version, follow the real API and say so in your summary. Never guess silently.
 
@@ -34,7 +34,7 @@ In **Plugins → Document Pane**:
 | Settings… | Opens the settings dialog (§10). |
 | About | Version, license, link to the source. |
 
-- **Shortcuts:** no default shortcuts. The user assigns them in Notepad++'s Shortcut Mapper. Kate uses Alt+Up/Alt+Down for Previous/Next Document, but in Notepad++ those keys belong to the function call tips.
+- **Shortcuts:** no default shortcuts. The user assigns them in Notepad++'s Shortcut Mapper. Alt+Up/Alt+Down would suit Previous/Next Document, but in Notepad++ those keys belong to the function call tips.
 - **Visibility:** the panel's visibility and dock position are remembered across restarts. Notepad++ does this for docking dialogs when registered correctly with `NPPM_DMMREGASDCKDLG`; also store "visible" in the plugin config and re-show on `NPPN_READY`.
 
 ## 3. Panel layout
@@ -65,7 +65,7 @@ Panel title: **Documents**.
   - `NPPN_READONLYCHANGED` (its `docStatus` carries `DOCSTATUS_BUFFERDIRTY` and `DOCSTATUS_READONLY`);
   - `SCN_SAVEPOINTLEFT` / `SCN_SAVEPOINTREACHED` for the modified state;
   - `NPPN_GLOBALMODIFIED` (Replace All).
-- **Session load:** when many documents are opened at once, for example at startup, coalesce the updates. Collect the new buffer IDs and apply them in one batch after a 0 ms timer, as Kate does. Build the initial list on `NPPN_READY`.
+- **Session load:** when many documents are opened at once, for example at startup, coalesce the updates. Collect the new buffer IDs and apply them in one batch after a 0 ms timer. Build the initial list on `NPPN_READY`.
 - **Scale:** with 2,000 open documents, opening, closing, sorting and filtering must stay instant. Use a virtual (owner-data) ListView or an equivalent owner-drawn control.
 
 ### 4.2 What a row shows
@@ -77,7 +77,7 @@ Panel title: **Documents**.
 - **Name:**
   - the file name without folder, e.g. `server.log`;
   - untitled documents show their Notepad++ name, e.g. `new 1`;
-  - when two or more open documents have the **same file name** in different folders, append a counter to all but the first opened, like Kate: `server.log`, `server.log (2)`, `server.log (3)`. When the duplicates are reduced to one, the counter disappears.
+  - when two or more open documents have the **same file name** in different folders, append a counter to all but the first opened: `server.log`, `server.log (2)`, `server.log (3)`. When the duplicates are reduced to one, the counter disappears.
 - **Tooltip:**
   - the full path; untitled documents show their name;
   - when the file was **modified by another program** or **deleted on disk**, add a second line: "The document has been modified by another application." / "The document has been deleted on disk.";
@@ -106,7 +106,7 @@ Panel title: **Documents**.
 
 ## 6. Background shading of recently used documents
 
-Kate tints the background of recently **viewed** and recently **edited** documents. The most recent ones get the strongest tint, so you can see where you have been working. Implement it exactly like this:
+The panel tints the background of recently **viewed** and recently **edited** documents. The most recent ones get the strongest tint, so you can see where you have been working. Implement it exactly like this:
 
 - Keep two histories of document IDs, **most recent first**, each at most **10** entries:
   - **view history:** a document moves to the front when it becomes the active document;
@@ -165,7 +165,7 @@ Kate tints the background of recently **viewed** and recently **edited** documen
   - "Restore Recent Closed File" (Ctrl+Shift+T);
   - the session and backup handling.
 - After closing a document from the panel, restore the previously active document if it is still open. The user should not end up somewhere else.
-- **Close Other** closes all open documents except the one the context menu was opened on, one by one through Notepad++, so each modified one gets Notepad++'s own save question. Stop if the user cancels one of those questions. Like Kate's panel, don't ask an extra confirmation first.
+- **Close Other** closes all open documents except the one the context menu was opened on, one by one through Notepad++, so each modified one gets Notepad++'s own save question. Stop if the user cancels one of those questions. Don't ask an extra confirmation first.
 - **Close Untitled Documents** (§2) closes all untitled documents:
   - **empty** ones are closed without a question;
   - if any has **text**, first show **one** dialog listing those documents, with **Save…** (Notepad++'s save-as for each, in turn), **Discard** (close without saving) and **Cancel** (close nothing);
@@ -276,5 +276,5 @@ The list control shows a flat, sorted, filtered view of the model. A future tree
 ## 13. Out of scope for this version
 
 - Tree mode (documents grouped by folder), "Show full path" for folders, expand/collapse.
-- Kate's "Open Widgets" group, Git history, external tools.
+- An "Open Widgets" group, Git history, external tools.
 - Translations other than English.

@@ -8,9 +8,8 @@ When this file and the code disagree, fix one of them on purpose; don't let them
 ## Purpose
 
 Notepad++'s tab bar stops being useful past a few dozen files. Document Pane is a
-dockable **Documents** panel, modelled on Kate's Documents panel in *list mode*, that
-lists every open document in one place, shows where you have been working, and lets
-you move between documents in an order you choose. Tree mode (grouping by folder) is
+dockable **Documents** panel that lists every open document in one place, shows where
+you have been working, and lets you move between documents in an order you choose. Tree mode (grouping by folder) is
 out of scope for now, but the model keeps each document's folder so it can be added.
 
 ## Scope
@@ -31,7 +30,7 @@ out of scope for now, but the model keeps each document's folder so it can be ad
   (before the name, so a narrow panel does not cut it off; fixed, so names stay aligned and
   do not move while typing); the file name, bold with unsaved changes, and for a file name that several open documents share the folder that tells
   them apart, dimmed: `app.xml — server\conf` (the shortest end of the path that no other
-  document of that name has; gone when the name is no longer shared). Kate's `name (2)`
+  document of that name has; gone when the name is no longer shared). The `name (2)`
   counter is not shown any more; it is still the display name that sorting uses and that
   other plugins get. Tooltip with the full path, the last edit date, the file's creation
   date, the document's places in the view and edit histories (while shading is on), and

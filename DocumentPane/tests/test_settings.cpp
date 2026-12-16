@@ -62,7 +62,7 @@ TEST_CASE("A settings file of an older version: the removed shading style is ign
 {
 	IniFile ini;
 	ini.setBool(L"Shading", L"Enabled", true);
-	ini.set(L"Shading", L"Style", L"kate");
+	ini.set(L"Shading", L"Style", L"mixed");
 	ini.set(L"Shading", L"ModifiedColor", L"#010203");
 	ini.setList(L"EditTimes", { L"", L"abc", L"12", L"12|", L"0|C:\\zero.txt", L"|C:\\none.txt", L"12|C:\\a|b.txt" });
 	const auto file = std::filesystem::temp_directory_path() / "DocumentPane_old_test.ini";

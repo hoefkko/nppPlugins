@@ -621,7 +621,7 @@ void Controller::scheduleReconcile()
 {
 	// A 0 ms timer fires only when the message queue is empty, i.e. after a
 	// session load has opened all its files: the new buffers are applied in
-	// one batch, like Kate does.
+	// one batch.
 	if (_msgWnd && !_reconcilePending)
 	{
 		_reconcilePending = true;

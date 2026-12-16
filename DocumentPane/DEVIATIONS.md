@@ -87,9 +87,9 @@ real API. Every such case is listed here.
 - **Drag and drop** uses OLE (`DoDragDrop`) for both reordering and dragging out,
   so a row can be dropped on Explorer (`CF_HDROP`, copy/link) and files from Explorer
   can be dropped on the list to open them.
-- **Shading style.** The specification asked for Kate's formula, which mixes "viewed" and
+- **Shading style.** The specification asked for a formula that mixes "viewed" and
   "edited" into one colour. That is hard to read back, so the two are shown apart (a tint and
-  a bar) and Kate's formula was removed. A `Style` entry in an older `DocumentPane.ini` is ignored.
+  a bar) and the mixing formula was removed. A `Style` entry in an older `DocumentPane.ini` is ignored.
 - **Last edit of unsaved changes.** Notepad++ has no API for when a document was changed, so the
   plugin records the time of text changes itself and keeps it in `DocumentPane.ini` for documents
   that come back with unsaved changes. Changes made before this version have no time.
@@ -97,8 +97,8 @@ real API. Every such case is listed here.
 - **Shading colours** are only computed when the setting is on; the "auto" tint is
   50 % list background + `#9B59B6`, recomputed on theme/dark-mode changes; the bar has full
   colours of its own. Explicit colours chosen in Settings are kept.
-- **Icons** were drawn for this plugin (`tools/gen_icons.py`); no icons from Kate or
-  KDE are used.
+- **Icons** were drawn for this plugin (`tools/gen_icons.py`); no icons from other
+  programs are used.
 
 ## Not verified here
 

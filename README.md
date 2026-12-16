@@ -1,12 +1,118 @@
 # Notepad++ plugins: Document Pane, Command Palette and Log Lexer
 
-Three independent Notepad++ plugins that share some code. Document Pane and Command Palette work well together.
+Three plugins that make Notepad++ easier to use when you work with many files, many commands
+or long log files. Install the ones you want: each works on its own, and Document Pane and
+Command Palette work well together.
 
-| Plugin | What it is |
+| Plugin | The problem | What it does |
+|---|---|---|
+| [Document Pane](#document-pane) | With many files open, the tab bar scrolls and names are hard to find. | Lists every open document in a side panel that you can sort, filter and clean up. |
+| [Command Palette](#command-palette) | Commands are spread over many menus, and who remembers all the shortcuts? | One search box for every menu command, open document, line, file and more. |
+| [Log Lexer](#log-lexer) | Errors are hard to spot in a wall of log text. | Colours each log line by its level, in light and dark themes. |
+
+To get started, see [Install](#install). The recordings below use made-up files.
+
+## Install
+
+1. Close Notepad++.
+2. In the Notepad++ installation folder (e.g. `C:\Program Files\Notepad++\`), create
+   `plugins\DocumentPane\`, `plugins\CommandPalette\` and/or `plugins\LogLexer\`.
+3. Copy `DocumentPane.dll`, `CommandPalette.dll` and/or `LogLexer.dll` into its folder (64-bit DLLs for
+   64-bit Notepad++). Log Lexer writes its styles file (`plugins\Config\LogLexer.xml`) itself
+   on the first start (see [its README](LogLexer/README.md#install)).
+4. Start Notepad++. The commands are under **Plugins → Document Pane** and
+   **Plugins → Command Palette**; Log Lexer adds **Language → Log**.
+
+There is no ready-made download yet: [build](#build) the DLLs first.
+
+## Document Pane
+
+A dockable **Documents** panel with one row for each open document.
+
+![Document Pane: switching files, unsaved changes, filtering and the menu for several selected files](docs/images/document-pane.gif)
+
+**How to use it**
+
+1. Open the panel with **Plugins → Document Pane → Show Document Pane**, or its toolbar button.
+2. Click a row to switch to that file. Hover over it to see the full path, the last edit and the creation date.
+3. Type in the **Filter** field to shorten the list. Part of a name is enough; with a forward slash
+   the folder counts too (`server/` shows everything in a folder named `server`).
+4. Select several files with **Ctrl+click** or **Shift+click**, then right-click to close, save or
+   move them together, or to copy their full paths.
+5. Right-click → **Sort By** to change the order: name, path, opening order, last edit, your own
+   order (drag the rows) or the order of the tabs.
+
+**What the rows show**
+
+| You see | It means |
 |---|---|
-| [Document Pane](DocumentPane/README.md) | A dockable *Documents* panel like Kate's: every open document in one list, live updates, recently used shading, sorting, filtering, close buttons, drag and drop, multiple selection. |
-| [Command Palette](CommandPalette/README.md) | A floating search box for every menu command (plugins included), with fuzzy matching and prefixes for documents (`/d`), lines (`:42`), files (`/f`), languages (`/l`), sessions (`/s`), bookmarks (`/b`), searching the document (`/g`), text transforms (`/t`), recent files (`/r`) and help (`/?`). |
-| [Log Lexer](LogLexer/README.md) | A **Log** language for `.log` and `.nlog` files: the first level word on a line (info, debug, warn, error, fatal) colours the rest of the line, with a light and a dark colour set that follow the Notepad++ theme. |
+| Asterisk and bold name | The file has unsaved changes. |
+| Small lock on the icon | The file is read-only. |
+| Bar at the start of the row | You edited the file recently; the stronger the colour, the more recently. |
+| Background tint | You viewed the file recently; the stronger the colour, the more recently. |
+| Dimmed folder after the name | Another open file has the same name; the folder tells them apart. |
+
+**Close Untitled Documents** cleans up new documents you never saved: empty ones close at once, and
+for the ones with text it asks first. Colours, sorting and the close button are in **Settings…**.
+
+All features: [Document Pane README](DocumentPane/README.md)
+
+## Command Palette
+
+One search box for everything, like the command palette in VS Code.
+
+![Command Palette: finding a command, formatting JSON, switching documents and searching](docs/images/command-palette.gif)
+
+**How to use it**
+
+1. Open it with **Plugins → Command Palette → Command Palette**. You will use it a lot, so give it a
+   shortcut (see [Shortcuts](#shortcuts)).
+2. Type a part of what you are looking for. A few letters are enough: `fif` finds *Find in Files*.
+3. Choose with **Up** and **Down**, and press **Enter** to run it. **Escape** goes back.
+
+Start with a prefix to search for something other than a command:
+
+| Type | To |
+|---|---|
+| `/d name` | switch to an open document |
+| `:42` | go to line 42 (`:42:10` for column 10 as well) |
+| `/g text` | search in the current document; the editor follows the selected match |
+| `/f name` | open a file from the current document's folder, or type another path |
+| `/t name` | change the selected text, or the whole document: upper and lower case, JSON, Base64, URL encoding, sort lines, remove duplicate lines |
+| `/l name` | set the language (syntax highlighting) |
+| `/b text` | jump to a bookmarked line |
+| `/r name` | reopen a recent file |
+| `/s name` | load or save a session |
+| `/?` | see this list in the palette |
+
+All features: [Command Palette README](CommandPalette/README.md)
+
+## Log Lexer
+
+Adds a **Log** language to Notepad++ that colours each line by its level: info, debug, warning,
+error or fatal.
+
+![Log Lexer: log lines coloured by level, in a light and a dark theme](docs/images/log-lexer.gif)
+
+**How to use it**
+
+1. Open a `.log` or `.nlog` file. The colours are there at once.
+2. For a file with another extension, choose **Language → Log**.
+3. To change the colours, go to **Settings → Style Configurator → Log**. There is one set for light
+   and one for dark themes, and the plugin picks the right one.
+
+The first level word on a line decides the colour. Common forms such as `[ERR]`, `WARN` and `fail:`
+are recognised, and words that only contain a level word, such as `NoErrors`, are not.
+
+All rules and colours: [Log Lexer README](LogLexer/README.md)
+
+## Shortcuts
+
+The plugins don't set any shortcuts, so they never take over one you already use. Assign your own in
+**Settings → Shortcut Mapper → Plugin commands**. Good candidates are *Command Palette*,
+*Go to Document*, *Filter Documents*, *Previous Document* and *Next Document*.
+
+## About the plugins
 
 Each plugin is its own DLL and works on its own. When both are installed, Command Palette's
 `/d` shows the documents in Document Pane's order with its names and states, through
@@ -25,6 +131,7 @@ CMakeLists.txt         CMake build of the plugins and their unit tests
 DocumentPane/          the Document Pane plugin (project, sources, icons, tests, README)
 CommandPalette/        the Command Palette plugin (project, sources, icons, tests, README)
 LogLexer/              the Log Lexer plugin (project, sources, styles XML, tests, README)
+docs/images/           the recordings in this README
 Shared/
   common/              code used by both: NppApi (Notepad++ messages), Theme (dark mode
                        colours), IconCache, IniFile, StringUtil, colours, the interop header
@@ -65,18 +172,6 @@ Linux/macOS:
 ```sh
 cmake -S . -B build -DNPPPLUGINS_BUILD_PLUGINS=OFF && cmake --build build && ctest --test-dir build
 ```
-
-## Install
-
-1. Close Notepad++.
-2. In the Notepad++ installation folder (e.g. `C:\Program Files\Notepad++\`), create
-   `plugins\DocumentPane\`, `plugins\CommandPalette\` and/or `plugins\LogLexer\`.
-3. Copy `DocumentPane.dll`, `CommandPalette.dll` and/or `LogLexer.dll` into its folder (64-bit DLLs for
-   64-bit Notepad++). Log Lexer writes its styles file (`plugins\Config\LogLexer.xml`) itself
-   on the first start (see [its README](LogLexer/README.md#install)).
-4. Start Notepad++. The commands are under **Plugins → Document Pane** and
-   **Plugins → Command Palette**; give the ones you use a shortcut in
-   **Settings → Shortcut Mapper → Plugin commands**.
 
 ## Third-party code
 

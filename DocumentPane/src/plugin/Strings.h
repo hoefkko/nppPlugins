@@ -120,7 +120,7 @@ inline constexpr const wchar_t* ButtonDiscard = L"Discard";
 // About dialog
 inline constexpr const wchar_t* AboutTitle = L"About Document Pane";
 inline constexpr const wchar_t* AboutText =
-	L"A Kate-style documents panel for Notepad++.\r\n\r\n"
+	L"A panel with all open documents for Notepad++.\r\n\r\n"
 	L"Copyright © 2026 Document Pane contributors.\r\n"
 	L"Licensed under the GNU General Public License v3.0 or later.";
 inline constexpr const wchar_t* AboutSourceLabel = L"Source code:";

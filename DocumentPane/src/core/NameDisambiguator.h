@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Document Pane contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Kate-style display names for documents that share a file name:
+// Display names for documents that share a file name:
 // "server.log", "server.log (2)", "server.log (3)". The document opened first
 // keeps the plain name. File names are compared case-insensitively (Windows
 // file names are case-insensitive). When a group shrinks to one document, its

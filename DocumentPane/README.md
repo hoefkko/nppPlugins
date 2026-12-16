@@ -1,7 +1,6 @@
 # Document Pane for Notepad++
 
-A dockable **Documents** panel for Notepad++ that lists all open documents and
-behaves like the Documents panel of the KDE editor Kate in its *list mode*:
+A dockable **Documents** panel for Notepad++ that lists all open documents:
 one row per document, live updates, background shading of recently
 viewed and edited documents, several sort orders, a regex filter, close buttons,
 drag and drop, and Previous/Next Document commands that follow the panel order.
