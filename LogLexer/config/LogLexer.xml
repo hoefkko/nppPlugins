@@ -26,7 +26,7 @@
             <WordsStyle name="DEBUG (DARK)" styleID="12" fgColor="2980B9" bgColor="232629" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
             <WordsStyle name="WARNING (DARK)" styleID="13" fgColor="C45B00" bgColor="232629" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
             <WordsStyle name="ERROR (DARK)" styleID="14" fgColor="DA4453" bgColor="232629" colorStyle="1" fontName="" fontStyle="0" fontSize="" />
-            <WordsStyle name="FATAL (DARK)" styleID="15" fgColor="95DA4C" bgColor="4D1F24" colorStyle="3" fontName="" fontStyle="1" fontSize="" />
+            <WordsStyle name="FATAL (DARK)" styleID="15" fgColor="FFFFFF" bgColor="B71C1C" colorStyle="3" fontName="" fontStyle="1" fontSize="" />
         </LexerType>
     </LexerStyles>
 </NotepadPlus>

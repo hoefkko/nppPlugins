@@ -22,7 +22,7 @@ before it keeps the normal colour.
 | Debug | `debug…`, `qDebug` | `#0057AE` | `#2980B9` |
 | Warning | `warn…` (warn, warning), `qWarning` | `#B08000` | `#C45B00` |
 | Error | `error…`, `failure…`, `qCritical`, and `err`/`fail` next to a bracket | `#BF0303` | `#DA4453` |
-| Fatal | `critical…`, `fatal…`, `qFatal`, and `crit` next to a bracket | bold `#BF0303` on `#F7E6E6` | bold `#95DA4C` on `#4D1F24` |
+| Fatal | `critical…`, `fatal…`, `qFatal`, and `crit` next to a bracket | bold `#BF0303` on `#F7E6E6` | bold `#FFFFFF` on `#B71C1C` |
 
 - A word counts when it **starts** with one of these: `warning`, `errors` and `Information`
   count, `NoErrors`, `MyErrorHandler` and `my_error` do not.
@@ -43,6 +43,7 @@ The rules and colours are the same, with these exceptions:
 - The UDLs set their own text and background colours. The lexer uses the theme's
   default text colour and background, and only sets the level colours (plus the Fatal
   background).
+- Fatal in the dark set is white on red. The UDL had green text, which reads as "OK".
 
 ## Light and dark colours
 
