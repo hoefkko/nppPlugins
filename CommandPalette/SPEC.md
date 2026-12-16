@@ -14,7 +14,7 @@ search and text transforms through short prefixes, without the mouse.
 
 - Notepad++ 8.6.5+, Unicode, x64 (x86 and ARM64 from the same sources).
 - One DLL: `plugins\CommandPalette\CommandPalette.dll`. Works alone; with Document Pane
-  installed, `/d` uses the panel's order, names and state icons (via
+  installed, `/d` uses the panel's order, names and states (via
   `../Shared/common/DocumentPaneInterop.h`).
 - A light popup centred over Notepad++. Escape or a click elsewhere closes it.
 - Menu entries: Command Palette, Go to Document, Go to Line, Search in Document, Open
@@ -58,6 +58,9 @@ Ranking, best first:
   matches of similar quality; it must never lift an item above a clearly better match
   kind. With an empty box, recently used commands are listed first.
 - Matched characters are drawn bold in the accent colour.
+- Open documents (`/d`) keep their file-type icon, with a lock in its corner when read-only, and
+  have an asterisk before the name with unsaved changes. The name is not bold as in Document
+  Pane: bold means "matched" here.
 
 ## Which commands are listed
 

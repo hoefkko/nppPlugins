@@ -44,8 +44,6 @@ enum class IconKind
 	Recent,
 	Help,
 	FileType, // Windows icon for Item::iconFile
-	Modified,
-	ReadOnly,
 	Untitled,
 };
 
@@ -56,6 +54,9 @@ struct Item
 	std::wstring hint;   // right-aligned: shortcut, line number, ...
 	IconKind icon = IconKind::None;
 	std::wstring iconFile;
+	bool document = false; // an open document: the row has a column for the asterisk of `modified`
+	bool modified = false; // ... with unsaved changes
+	bool readOnly = false; // ... read-only: a lock in the corner of the icon
 	bool checked = false;  // a checked menu command / the current language
 	bool dim = false;      // e.g. a document deleted on disk
 	bool disabled = false; // information row: Enter does nothing
@@ -140,6 +141,8 @@ public:
 	std::vector<Item> query(const std::wstring& text);
 	void execute(const Item& item); // called after the popup has closed
 	HICON iconFor(const Item& item, int size);
+	// Drawn on top of the icon of a read-only document.
+	HICON readOnlyBadge(int size);
 	// Live preview: the popup calls preview() when the selected row changes
 	// and endPreview() when it closes (restore = put the editor back).
 	void preview(const Item& item);

@@ -34,7 +34,6 @@ IDI_CP_TRANSFORM_L  ICON "../../res/transform_light.ico"
 IDI_CP_TRANSFORM_D  ICON "../../res/transform_dark.ico"
 
 // Document state icons, shared with Document Pane
-IDI_CP_MODIFIED     ICON "../../../Shared/res/modified.ico"
 IDI_CP_READONLY     ICON "../../../Shared/res/readonly.ico"
 IDI_CP_UNTITLED     ICON "../../../Shared/res/untitled.ico"
 

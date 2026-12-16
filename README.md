@@ -9,7 +9,7 @@ Three independent Notepad++ plugins that share some code. Document Pane and Comm
 | [Log Lexer](LogLexer/README.md) | A **Log** language for `.log` and `.nlog` files: the first level word on a line (info, debug, warn, error, fatal) colours the rest of the line, with a light and a dark colour set that follow the Notepad++ theme. |
 
 Each plugin is its own DLL and works on its own. When both are installed, Command Palette's
-`/d` shows the documents in Document Pane's order with its names and state icons, through
+`/d` shows the documents in Document Pane's order with its names and states, through
 Notepad++'s plugin-to-plugin messages (`NPPM_MSGTOPLUGIN`, see
 `Shared/common/DocumentPaneInterop.h`).
 

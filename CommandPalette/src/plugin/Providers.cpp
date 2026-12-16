@@ -496,11 +496,10 @@ void Palette::documents(const Query& q, std::vector<Item>& out)
 			continue;
 		it.dim = d.unavailable;
 		it.checked = d.active;
-		if (d.modified)
-			it.icon = IconKind::Modified;
-		else if (d.readOnly)
-			it.icon = IconKind::ReadOnly;
-		else if (d.untitled)
+		it.document = true;
+		it.modified = d.modified;
+		it.readOnly = d.readOnly;
+		if (d.untitled)
 			it.icon = IconKind::Untitled;
 		else
 		{

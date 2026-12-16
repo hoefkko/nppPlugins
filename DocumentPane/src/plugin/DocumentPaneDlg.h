@@ -23,6 +23,7 @@
 namespace dp {
 
 class Controller;
+struct Document;
 
 class DocumentPaneDlg final : public DockingDlgInterface
 {
@@ -84,6 +85,7 @@ private:
 
 	// notifications / input
 	INT_PTR onNotify(NMHDR* hdr);
+	std::wstring tooltipDetails(const Document& d) const; // the lines below the path
 	void onCommand(int id, int code);
 	void onFilterChanged();
 	void activateRow(int row);
@@ -110,6 +112,7 @@ private:
 	HIMAGELIST _tbImages = nullptr;
 	HIMAGELIST _rowImages = nullptr; // only sets the row height
 	HFONT _font = nullptr;
+	HFONT _boldFont = nullptr; // names of documents with unsaved changes
 	HBRUSH _panelBrush = nullptr;
 	HBRUSH _editBrush = nullptr;
 	HICON _tabIcon = nullptr;

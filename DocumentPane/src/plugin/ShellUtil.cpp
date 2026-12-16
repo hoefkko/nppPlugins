@@ -23,6 +23,11 @@ std::wstring extendedPath(const std::wstring& path)
 	return L"\\\\?\\" + path;
 }
 
+static std::uint64_t toUint64(const FILETIME& ft)
+{
+	return (static_cast<std::uint64_t>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+}
+
 DiskState queryDiskState(const std::wstring& path)
 {
 	DiskState s;
@@ -31,7 +36,9 @@ DiskState queryDiskState(const std::wstring& path)
 	    !(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
 	{
 		s.exists = true;
-		s.lastWrite = (static_cast<std::uint64_t>(data.ftLastWriteTime.dwHighDateTime) << 32) | data.ftLastWriteTime.dwLowDateTime;
+		s.readOnly = (data.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
+		s.created = toUint64(data.ftCreationTime);
+		s.lastWrite = toUint64(data.ftLastWriteTime);
 	}
 	return s;
 }
@@ -55,10 +62,26 @@ bool isNetworkPath(const std::wstring& path)
 	return false;
 }
 
-bool isReadOnlyFile(const std::wstring& path)
+std::uint64_t currentFileTime()
 {
-	const DWORD a = ::GetFileAttributesW(extendedPath(path).c_str());
-	return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_READONLY);
+	FILETIME ft{};
+	::GetSystemTimeAsFileTime(&ft);
+	return toUint64(ft);
+}
+
+std::wstring formatFileTime(std::uint64_t time)
+{
+	const FILETIME ft{ static_cast<DWORD>(time & 0xFFFFFFFFu), static_cast<DWORD>(time >> 32) };
+	SYSTEMTIME utc{};
+	SYSTEMTIME local{};
+	if (time == 0 || !::FileTimeToSystemTime(&ft, &utc) || !::SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local))
+		return {};
+	wchar_t date[80]{};
+	wchar_t clock[80]{};
+	if (!::GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_SHORTDATE, &local, nullptr, date, 80, nullptr) ||
+	    !::GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, &local, nullptr, clock, 80))
+		return {};
+	return std::wstring(date) + L" " + clock;
 }
 
 bool copyTextToClipboard(HWND owner, const std::wstring& text)

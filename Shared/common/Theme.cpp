@@ -50,6 +50,31 @@ int systemMetricForDpi(int index, UINT dpi)
 	return MulDiv(::GetSystemMetrics(index), static_cast<int>(dpi), static_cast<int>(sysDpi));
 }
 
+HFONT createBoldFont(HFONT font)
+{
+	LOGFONTW lf{};
+	if (!font || !::GetObjectW(font, sizeof(lf), &lf))
+		return nullptr;
+	lf.lfWeight = FW_BOLD;
+	return ::CreateFontIndirectW(&lf);
+}
+
+int drawModifiedColumn(HDC hdc, int x, const RECT& row, bool modified, HFONT boldFont, COLORREF color, UINT dpi)
+{
+	const int width = scaleForDpi(8, dpi);
+	if (modified)
+	{
+		RECT rc{ x, row.top, x + width, row.bottom };
+		HGDIOBJ old = boldFont ? ::SelectObject(hdc, boldFont) : nullptr;
+		::SetBkMode(hdc, TRANSPARENT);
+		::SetTextColor(hdc, color);
+		::DrawTextW(hdc, L"*", 1, &rc, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_LEFT | DT_NOCLIP);
+		if (old)
+			::SelectObject(hdc, old);
+	}
+	return x + width;
+}
+
 HFONT createUiFont(UINT dpi)
 {
 	NONCLIENTMETRICSW ncm{};

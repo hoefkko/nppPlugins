@@ -10,7 +10,7 @@ text, change the language, load a session and more.
 - C++20, plain Win32
 - License: GPL-3.0-or-later (see `../LICENSE`)
 - Works on its own. With [Document Pane](../DocumentPane/README.md) installed, `/d` lists
-  the documents in the panel's order with the panel's names and state icons.
+  the documents in the panel's order with the panel's names and states.
 
 ## Using it
 
@@ -46,6 +46,7 @@ a word; letters partly at word starts; a piece inside a word (*C**of**feeScript*
 in the menu path only. Among equal matches the shorter name comes first, and commands you
 used before get a small nudge (from two typed letters on: a single letter matches so much
 that the shortest names should win). The matched letters are shown in bold and the accent colour.
+In `/d` an asterisk before the name means unsaved changes, and a small lock on the icon read-only.
 
 **Live preview.** In `/g` and `/b` the editor follows the selected row: it scrolls to the
 line and selects the match. Escape (or removing the chip) puts the editor back where it was;
@@ -153,7 +154,8 @@ tests/         doctest unit tests
 - [ ] Plain search: `word wrap`, `wrap word`, `save` (shortcut shown), a plugin command; run one
       that opens a dialog (e.g. *Find…*). Run a command twice, reopen: it is at the top for an empty box.
 - [ ] A checked option (e.g. *View › Word wrap* when on) shows ✓.
-- [ ] `/d` with and without Document Pane installed; Enter switches; a modified document shows the red icon.
+- [ ] `/d` with and without Document Pane installed; Enter switches; a modified document has an
+      asterisk before its name, a read-only one a small lock in the corner of its icon.
 - [ ] `:`, `:42`, `:42:10`, a line beyond the end, `:abc`.
 - [ ] `/l json`, `/l` + a user-defined language; the current language is marked.
 - [ ] `/s`: Save current session as…, then reopen `/s`: it is listed with its file count; load it.

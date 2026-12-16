@@ -21,12 +21,17 @@ std::wstring extendedPath(const std::wstring& path);
 struct DiskState
 {
 	bool exists = false;
+	bool readOnly = false;       // file attribute
+	std::uint64_t created = 0;   // FILETIME as 64-bit
 	std::uint64_t lastWrite = 0; // FILETIME as 64-bit
 };
 DiskState queryDiskState(const std::wstring& path);
 // True for UNC paths and mapped network drives (polled less eagerly).
 bool isNetworkPath(const std::wstring& path);
-bool isReadOnlyFile(const std::wstring& path);
+
+std::uint64_t currentFileTime();
+// A FILETIME in local time, as the user's short date and time without seconds.
+std::wstring formatFileTime(std::uint64_t time);
 
 bool copyTextToClipboard(HWND owner, const std::wstring& text);
 

@@ -94,6 +94,16 @@ TEST_CASE("rebuildIfNeeded tracks model changes")
 	f.open(6, L"C:\\d\\f.txt");
 	CHECK(f.list.rebuildIfNeeded());
 	CHECK(f.list.size() == 6);
-	f.model.setModified(6, true); // flags do not affect order
+	f.model.setModified(6, true); // flags and edits do not affect order
 	CHECK_FALSE(f.list.rebuildIfNeeded());
+	CHECK(f.model.setEditOrder({ 6 }));
+	CHECK_FALSE(f.list.rebuildIfNeeded());
+	// Except with Last Edit.
+	f.list.setSortOptions({ SortOrder::LastEdit, false });
+	f.list.rebuildIfNeeded();
+	CHECK_FALSE(f.list.rebuildIfNeeded());
+	CHECK(f.model.setEditOrder({ 3, 6 }));
+	CHECK(f.list.rebuildIfNeeded());
+	CHECK(f.list.rowOf(3) == 0);
+	CHECK(f.list.rowOf(6) == 1);
 }

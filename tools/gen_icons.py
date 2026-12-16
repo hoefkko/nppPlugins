@@ -5,7 +5,7 @@
 # Generates the plugins' icons from simple vector drawings:
 #   DocumentPane/res/*.ico, DocumentPane/res/pane_toolbar.bmp
 #   CommandPalette/res/*.ico
-#   Shared/res/{modified,readonly,untitled}.ico (used by both) Every icon is drawn 4x supersampled for each size and then
+#   Shared/res/{readonly,untitled}.ico (used by both) Every icon is drawn 4x supersampled for each size and then
 # downsampled, so small sizes stay crisp. Requires Pillow.
 #
 #   python tools/gen_icons.py
@@ -127,22 +127,14 @@ def draw_showactive(pen, c):
         pen.line([a, b], c["fg"], 4)
 
 
-def draw_modified(pen, _c):
-    # Red "unsaved" disk, readable on light and dark backgrounds.
-    c = {"fg": (140, 20, 20, 255), "paper": (255, 255, 255, 255)}
-    floppy(pen, c, (230, 57, 53, 255), (255, 235, 235, 255), 6, 6, 58, 58)
-
-
 def draw_readonly(pen, _c):
-    shackle = (120, 120, 120, 255)
-    body = (242, 169, 59, 255)
-    edge = (130, 80, 10, 255)
-    pen.line([(20, 30), (20, 18)], shackle, 7)
-    pen.line([(44, 30), (44, 18)], shackle, 7)
-    pen.d.arc([pen.p(20, 6), pen.p(44, 30)], start=180, end=360, fill=shackle, width=pen.w(7))
-    pen.rect(10, 28, 54, 60, outline=edge, fill=body, width=3, radius=5)
-    pen.ellipse(28, 36, 36, 44, fill=edge)
-    pen.line([(32, 42), (32, 52)], edge, 5)
+    # A lock in the lower right corner, drawn on top of a file's icon. The white
+    # edge keeps it visible on every icon, in light and dark themes.
+    white, lock = (255, 255, 255, 255), (70, 78, 88, 255)
+    pen.ellipse(31, 22, 60, 54, fill=white)
+    pen.rect(25, 36, 63, 63, fill=white, width=1, radius=5)
+    pen.d.arc([pen.p(35, 26), pen.p(56, 52)], start=180, end=360, fill=lock, width=pen.w(5))
+    pen.rect(29, 40, 61, 62, fill=lock, width=1, radius=3)
 
 
 def draw_untitled(pen, _c):
@@ -251,7 +243,6 @@ ICONS = {
     "showactive": draw_showactive,
 }
 SINGLE = {
-    "modified": draw_modified,
     "readonly": draw_readonly,
     "untitled": draw_untitled,
 }

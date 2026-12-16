@@ -18,6 +18,13 @@ inline int scaleForDpi(int value, UINT dpi) { return MulDiv(value, static_cast<i
 int systemMetricForDpi(int index, UINT dpi);
 // The UI message font (Segoe UI 9 pt on a default system) for a DPI.
 HFONT createUiFont(UINT dpi);
+// The bold version of a font. The caller deletes it.
+HFONT createBoldFont(HFONT font);
+
+// The narrow column before the name of an open document, with an asterisk when it
+// has unsaved changes. Every row keeps the column free, so the names stay aligned
+// and do not move when a document is modified. Returns where the name starts.
+int drawModifiedColumn(HDC hdc, int x, const RECT& row, bool modified, HFONT boldFont, COLORREF color, UINT dpi);
 
 // ---- colours ----------------------------------------------------------------
 struct Palette

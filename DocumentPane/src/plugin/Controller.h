@@ -139,6 +139,8 @@ public:
 
 	// Background colour of a row (nullopt = normal), for the current list background.
 	std::optional<COLORREF> rowShade(DocId id, COLORREF listBack) const;
+	// Colour of a row's bar (nullopt = not recently edited).
+	std::optional<COLORREF> rowEditBar(DocId id, COLORREF listBack) const;
 
 	// Message-only window procedure (timers, deferred work).
 	LRESULT onMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -172,6 +174,10 @@ private:
 	// Panel
 	void ensurePanel();
 	void refreshPane(unsigned flags);
+	// After a change of a document's state or file times: repaints, and with
+	// Last Edit also updates the rows, because their order can depend on it.
+	void refreshState();
+	void noteUserEdit(DocId id);
 	void updateMenuCheck();
 
 	// Settings / state

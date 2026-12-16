@@ -20,6 +20,7 @@ enum class SortOrder
 	DocumentPath,
 	OpeningOrder,
 	CustomSorting,
+	LastEdit, // most recently edited first (Document::lastEditKey)
 	TabOrder, // as on Notepad++'s tab bars: main view, then the other view
 };
 

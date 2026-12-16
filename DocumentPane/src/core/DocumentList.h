@@ -62,6 +62,9 @@ public:
 	DocId next(DocId active) const { return neighbour(active, true); }
 
 private:
+	// Changes when the model changed in a way that matters for the current order.
+	std::uint64_t modelRevision() const;
+
 	DocId neighbour(DocId active, bool forward) const;
 
 	const DocumentModel& _model;

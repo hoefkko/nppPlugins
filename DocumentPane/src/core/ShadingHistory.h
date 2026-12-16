@@ -2,25 +2,17 @@
 // Copyright (C) 2026 Document Pane contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// ShadingHistory: Kate's background shading of recently viewed and recently
-// edited documents.
+// ShadingHistory: which documents were viewed and edited recently, and the
+// colours that show it in the list.
 //
 // Two histories of document IDs, most recent first, at most 10 entries each:
 //   - view history: a document moves to the front when it becomes active;
 //   - edit history: a document moves to the front when its text changes
 //     (throttled to one update per document per 500 ms).
 //
-// For a document in at least one history (hc/ec = history sizes,
-// viewRank/editRank = 1-based positions, 0 when absent):
-//
-//   shade = viewShade
-//   if editRank > 0:
-//       v = hc - viewRank
-//       e = (ec - editRank + 1)^2
-//       n = max(v + e, 1)
-//       shade = (viewShade * v + editShade * e) / n      per channel, integer math
-//   t = clamp((hc - viewRank + 1) / hc, 0, 1)            t = 1 when hc == 0
-//   background = mix(listBackground, shade, t)           base + (shade - base) * t, rounded
+// The two are shown apart: the background tint of a row says how recently the
+// document was viewed, a bar at the start of the row how recently it was
+// edited. Both have three strengths, for places 1-3, 4-6 and 7-10.
 
 #pragma once
 
@@ -55,13 +47,10 @@ public:
 	int editRank(DocId id) const;
 	bool empty() const noexcept { return _view.empty() && _edit.empty(); }
 
-	// The tinted background of a document, or nullopt when it is in neither
-	// history (normal background).
-	std::optional<Color> background(DocId id, Color listBackground, Color viewShade, Color editShade) const;
-
-	// The formula itself, for unit tests.
-	static Color computeBackground(int hc, int ec, int viewRank, int editRank,
-	                               Color listBackground, Color viewShade, Color editShade);
+	// The background tint and the colour of the edit bar; nullopt when the
+	// document is not in that history.
+	std::optional<Color> viewTint(DocId id, Color listBackground, Color viewShade) const;
+	std::optional<Color> editBar(DocId id, Color listBackground, Color barColor) const;
 
 private:
 	static bool moveToFront(std::deque<DocId>& history, DocId id);

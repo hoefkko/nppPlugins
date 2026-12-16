@@ -27,7 +27,7 @@ struct State
 
 // Combo order as in the specification.
 const SortOrder kComboOrders[] = { SortOrder::OpeningOrder, SortOrder::DocumentName, SortOrder::DocumentPath,
-	                               SortOrder::CustomSorting, SortOrder::TabOrder };
+	                               SortOrder::LastEdit, SortOrder::CustomSorting, SortOrder::TabOrder };
 
 const wchar_t* sortName(SortOrder o)
 {
@@ -37,6 +37,7 @@ const wchar_t* sortName(SortOrder o)
 		case SortOrder::DocumentPath: return str::SortPath;
 		case SortOrder::OpeningOrder: return str::SortOpening;
 		case SortOrder::CustomSorting: return str::SortCustom;
+		case SortOrder::LastEdit: return str::SortLastEdit;
 		case SortOrder::TabOrder: return str::SortTab;
 	}
 	return str::SortName;
@@ -98,7 +99,7 @@ bool pickColor(HWND dlg, COLORREF& color)
 void drawColorButton(const DRAWITEMSTRUCT* di, const State& st)
 {
 	const bool isView = di->CtlID == IDC_VIEWSHADE;
-	const COLORREF color = isView ? st.s.effectiveViewShade(st.listBack) : st.s.effectiveEditShade(st.listBack);
+	const COLORREF color = isView ? st.s.effectiveViewShade(st.listBack) : st.s.effectiveEditBar(st.listBack);
 	const bool disabled = (di->itemState & ODS_DISABLED) != 0;
 	RECT rc = di->rcItem;
 
@@ -214,7 +215,7 @@ INT_PTR CALLBACK dlgProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 				case IDC_EDITSHADE:
 				{
 					const bool isView = id == IDC_VIEWSHADE;
-					COLORREF c = isView ? st->s.effectiveViewShade(st->listBack) : st->s.effectiveEditShade(st->listBack);
+					COLORREF c = isView ? st->s.effectiveViewShade(st->listBack) : st->s.effectiveEditBar(st->listBack);
 					if (pickColor(dlg, c))
 					{
 						(isView ? st->s.viewShade : st->s.editShade) = static_cast<Color>(c);

@@ -24,6 +24,7 @@ TEST_CASE("Settings round trip, including non-ASCII and long paths")
 	s.customOrder = { longPath, L"new 1" };
 	s.viewHistory = { L"C:\\a.txt" };
 	s.editHistory = { L"new 1", L"C:\\b.txt" };
+	s.editTimes = { { 134000000000000000ull, L"new 1" }, { 133999999999999999ull, longPath } };
 
 	const auto file = std::filesystem::temp_directory_path() / "DocumentPane_test.ini";
 	REQUIRE(s.save(file));
@@ -41,6 +42,7 @@ TEST_CASE("Settings round trip, including non-ASCII and long paths")
 	CHECK(t.customOrder == s.customOrder);
 	CHECK(t.viewHistory == s.viewHistory);
 	CHECK(t.editHistory == s.editHistory);
+	CHECK(t.editTimes == s.editTimes);
 	std::filesystem::remove(file);
 }
 
@@ -54,6 +56,29 @@ TEST_CASE("Defaults when the file does not exist")
 	CHECK(s.showToolbar);
 	CHECK_FALSE(s.closeButtonOnHover);
 	CHECK_FALSE(s.middleClickCloses);
+}
+
+TEST_CASE("A settings file of an older version: the removed shading style is ignored and not written back, bad edit times are skipped")
+{
+	IniFile ini;
+	ini.setBool(L"Shading", L"Enabled", true);
+	ini.set(L"Shading", L"Style", L"kate");
+	ini.set(L"Shading", L"ModifiedColor", L"#010203");
+	ini.setList(L"EditTimes", { L"", L"abc", L"12", L"12|", L"0|C:\\zero.txt", L"|C:\\none.txt", L"12|C:\\a|b.txt" });
+	const auto file = std::filesystem::temp_directory_path() / "DocumentPane_old_test.ini";
+	REQUIRE(ini.save(file));
+	Settings s;
+	REQUIRE(s.load(file));
+	CHECK(s.shadingEnabled);
+	CHECK(s.editShade == makeColor(1, 2, 3));
+	REQUIRE(s.editTimes.size() == 1);
+	CHECK(s.editTimes[0].first == 12);
+	CHECK(s.editTimes[0].second == L"C:\\a|b.txt");
+	REQUIRE(s.save(file));
+	IniFile saved;
+	REQUIRE(saved.load(file));
+	CHECK(saved.get(L"Shading", L"Style").empty());
+	std::filesystem::remove(file);
 }
 
 TEST_CASE("Colour strings")

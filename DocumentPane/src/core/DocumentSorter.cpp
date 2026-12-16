@@ -29,6 +29,10 @@ bool documentLess(const Document& a, const Document& b, const SortOptions& optio
 			if (a.customRank != b.customRank)
 				return a.customRank < b.customRank;
 			break;
+		case SortOrder::LastEdit:
+			if (a.lastEditKey() != b.lastEditKey())
+				return a.lastEditKey() < b.lastEditKey();
+			break;
 		case SortOrder::TabOrder:
 			if (a.tabRank != b.tabRank)
 				return a.tabRank < b.tabRank;
@@ -67,6 +71,7 @@ const wchar_t* sortOrderKey(SortOrder order)
 		case SortOrder::DocumentPath: return L"path";
 		case SortOrder::OpeningOrder: return L"opening";
 		case SortOrder::CustomSorting: return L"custom";
+		case SortOrder::LastEdit: return L"lastedit";
 		case SortOrder::TabOrder: return L"tab";
 	}
 	return L"name";
@@ -75,7 +80,7 @@ const wchar_t* sortOrderKey(SortOrder order)
 SortOrder sortOrderFromKey(const std::wstring& key, SortOrder fallback)
 {
 	for (SortOrder o : { SortOrder::DocumentName, SortOrder::DocumentPath, SortOrder::OpeningOrder, SortOrder::CustomSorting,
-	                    SortOrder::TabOrder })
+	                    SortOrder::LastEdit, SortOrder::TabOrder })
 		if (key == sortOrderKey(o))
 			return o;
 	return fallback;

@@ -144,12 +144,7 @@ void PaletteDlg::show(const std::wstring& initialText)
 	_pal = computePalette(_p.api());
 	releaseGdi();
 	_font = createUiFont(_dpi);
-	LOGFONTW lf{};
-	if (::GetObjectW(_font, sizeof(lf), &lf))
-	{
-		lf.lfWeight = FW_BOLD;
-		_boldFont = ::CreateFontIndirectW(&lf);
-	}
+	_boldFont = createBoldFont(_font);
 	_backBrush = ::CreateSolidBrush(_pal.panelBack);
 	_editBrush = ::CreateSolidBrush(_pal.editBack);
 	_listBrush = ::CreateSolidBrush(_pal.listBack);
@@ -599,14 +594,20 @@ void PaletteDlg::drawItem(const DRAWITEMSTRUCT& dis)
 		::SelectObject(hdc, old);
 		return;
 	}
+	const int iconTop = rc.top + (rc.bottom - rc.top - _iconSize) / 2;
 	if (HICON icon = _p.iconFor(it, _iconSize))
-		::DrawIconEx(hdc, x, rc.top + (rc.bottom - rc.top - _iconSize) / 2, icon, _iconSize, _iconSize, 0, nullptr,
-		             DI_NORMAL);
+		::DrawIconEx(hdc, x, iconTop, icon, _iconSize, _iconSize, 0, nullptr, DI_NORMAL);
+	if (it.readOnly)
+		if (HICON lock = _p.readOnlyBadge(_iconSize))
+			::DrawIconEx(hdc, x, iconTop, lock, _iconSize, _iconSize, 0, nullptr, DI_NORMAL);
 	x += _iconSize + _pad + scaleForDpi(2, _dpi);
 
 	HGDIOBJ oldFont = ::SelectObject(hdc, _font);
 	::SetBkMode(hdc, TRANSPARENT);
 	const COLORREF textColor = selected ? _pal.selText : ((it.dim || it.disabled) ? _pal.dimText : _pal.listText);
+	// As in Document Pane, but without the bold name: here bold means "matched".
+	if (it.document)
+		x = drawModifiedColumn(hdc, x, rc, it.modified, _boldFont, textColor, _dpi);
 	const COLORREF dimColor = selected ? _pal.selText : _pal.dimText;
 	const UINT flags = DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX;
 	int right = rc.right - _pad - scaleForDpi(4, _dpi);

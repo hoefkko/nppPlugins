@@ -49,13 +49,22 @@ inline constexpr const wchar_t* FilterClearTip = L"Clear filter";
 inline constexpr const wchar_t* TipModifiedOnDisk = L"The document has been modified by another application.";
 inline constexpr const wchar_t* TipDeletedOnDisk = L"The document has been deleted on disk.";
 inline constexpr const wchar_t* TipCloseButton = L"Close";
+inline constexpr const wchar_t* TipLastEdited = L"Last edited: ";
+inline constexpr const wchar_t* TipCreated = L"Created: ";
+inline constexpr const wchar_t* TipViewedRank = L"Viewed: ";
+inline constexpr const wchar_t* TipEditedRank = L"Edited: ";
+// Places in the view and edit histories (ShadingHistory::kMaxEntries).
+inline constexpr const wchar_t* TipRanks[] = {
+	L"most recent",     L"2nd most recent", L"3rd most recent", L"4th most recent", L"5th most recent",
+	L"6th most recent", L"7th most recent", L"8th most recent", L"9th most recent", L"10th most recent",
+};
 
 // Context menu
 inline constexpr const wchar_t* CtxOpenWith = L"Open With";
 inline constexpr const wchar_t* CtxOpenWithOther = L"Choose another app…";
 inline constexpr const wchar_t* CtxOpenWithNone = L"(no applications)";
 inline constexpr const wchar_t* CtxOpen = L"Open…";
-inline constexpr const wchar_t* CtxCopyLocation = L"Copy Location";
+inline constexpr const wchar_t* CtxCopyFullFilePath = L"Copy Full File Path";
 inline constexpr const wchar_t* CtxRename = L"Rename…";
 inline constexpr const wchar_t* CtxDelete = L"Delete";
 inline constexpr const wchar_t* CtxReload = L"Reload";
@@ -64,7 +73,7 @@ inline constexpr const wchar_t* CtxClose = L"Close";
 inline constexpr const wchar_t* CtxCloseOther = L"Close Other";
 inline constexpr const wchar_t* CtxCloseSelectedFmt = L"Close %d Selected Documents";
 inline constexpr const wchar_t* CtxSaveSelectedFmt = L"Save %d Selected Documents";
-inline constexpr const wchar_t* CtxCopyFullPathNames = L"Copy Full Path Names";
+inline constexpr const wchar_t* CtxCopyFullFilePaths = L"Copy Full File Paths";
 inline constexpr const wchar_t* CtxMoveToOtherView = L"Move to Other View";
 inline constexpr const wchar_t* CtxPrint = L"Print…";
 inline constexpr const wchar_t* CtxSelectUntitled = L"Select Untitled Documents";
@@ -77,13 +86,14 @@ inline constexpr const wchar_t* SortName = L"Document Name";
 inline constexpr const wchar_t* SortPath = L"Document Path";
 inline constexpr const wchar_t* SortOpening = L"Opening Order";
 inline constexpr const wchar_t* SortCustom = L"Custom Sorting";
+inline constexpr const wchar_t* SortLastEdit = L"Last Edit";
 inline constexpr const wchar_t* SortTab = L"Tab Order";
 
 // Settings dialog
 inline constexpr const wchar_t* SettingsTitle = L"Document Pane Settings";
 inline constexpr const wchar_t* SetShading = L"Background shading";
-inline constexpr const wchar_t* SetViewedShade = L"Viewed documents' shade:";
-inline constexpr const wchar_t* SetModifiedShade = L"Modified documents' shade:";
+inline constexpr const wchar_t* SetViewedShade = L"Viewed documents' colour:";
+inline constexpr const wchar_t* SetModifiedShade = L"Modified documents' colour:";
 inline constexpr const wchar_t* SetResetColors = L"Default colours";
 inline constexpr const wchar_t* SetSortBy = L"Sort by:";
 inline constexpr const wchar_t* SetUntitledFirst = L"Untitled documents first";

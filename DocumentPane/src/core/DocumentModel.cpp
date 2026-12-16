@@ -128,6 +128,78 @@ bool DocumentModel::setFlag(DocId id, bool Document::*flag, bool v)
 	return true;
 }
 
+bool DocumentModel::lastEditChanged(const Document& d, const Document::LastEditKey& before)
+{
+	const auto now = d.lastEditKey();
+	if (now == before)
+		return false;
+	const auto low = std::min(now, before);
+	const auto high = std::max(now, before);
+	for (const auto& other : _docs)
+	{
+		if (other.get() == &d)
+			continue;
+		const auto key = other->lastEditKey();
+		if (key >= low && key <= high)
+		{
+			++_editRevision;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool DocumentModel::setModified(DocId id, bool v)
+{
+	Document* d = findMutable(id);
+	if (!d || d->modified == v)
+		return false;
+	const auto before = d->lastEditKey();
+	d->modified = v;
+	lastEditChanged(*d, before);
+	return true;
+}
+
+bool DocumentModel::noteEdit(DocId id, FileTime now)
+{
+	Document* d = findMutable(id);
+	if (!d || (now >= d->editTime && now - d->editTime < kEditTimeThrottle))
+		return false;
+	const auto before = d->lastEditKey();
+	d->editTime = now;
+	return lastEditChanged(*d, before);
+}
+
+bool DocumentModel::setEditOrder(const std::deque<DocId>& order)
+{
+	bool changed = false;
+	for (const auto& d : _docs)
+	{
+		const auto it = std::find(order.begin(), order.end(), d->id);
+		const int rank = it == order.end() ? 0 : static_cast<int>(it - order.begin()) + 1;
+		if (d->editRank != rank)
+		{
+			d->editRank = rank;
+			changed = true;
+		}
+	}
+	if (changed)
+		++_editRevision;
+	return changed;
+}
+
+bool DocumentModel::setFileTimes(DocId id, FileTime created, FileTime lastWrite)
+{
+	Document* d = findMutable(id);
+	if (!d || (d->created == created && d->lastWrite == lastWrite))
+		return false;
+	const auto before = d->lastEditKey();
+	d->created = created;
+	d->lastWrite = lastWrite;
+	lastEditChanged(*d, before);
+	return true;
+}
+
 void DocumentModel::clear()
 {
 	_docs.clear();

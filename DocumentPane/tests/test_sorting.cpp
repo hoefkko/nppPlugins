@@ -105,6 +105,91 @@ TEST_CASE("Tab Order: follows the tab bars, unplaced documents last, untitled fi
 	CHECK(sortOrderFromKey(sortOrderKey(SortOrder::TabOrder)) == SortOrder::TabOrder);
 }
 
+TEST_CASE("Last Edit: most recent first, unsaved changes count from when they were typed")
+{
+	constexpr FileTime kSecond = 1000 * kFileTimePerMs;
+	Fixture f;
+	openSample(f);
+	const SortOptions byEdit{ SortOrder::LastEdit, false };
+	CHECK(f.model.setFileTimes(1, 10 * kSecond, 100 * kSecond)); // charlie
+	CHECK(f.model.setFileTimes(3, 90 * kSecond, 300 * kSecond)); // bravo
+	CHECK(f.model.setFileTimes(4, 20 * kSecond, 200 * kSecond)); // Delta
+	CHECK_FALSE(f.model.setFileTimes(4, 20 * kSecond, 200 * kSecond));
+	// Never edited untitled documents have no time: last, in opening order.
+	CHECK(f.names(byEdit) == W({ L"bravo.txt", L"Delta.txt", L"charlie.txt", L"new 1", L"new 2" }));
+
+	// Typing in charlie and then in new 2 moves them up.
+	f.model.setModified(1, true); // unsaved changes come before the other files
+	CHECK(f.names(byEdit).front() == L"charlie.txt");
+	CHECK_FALSE(f.model.noteEdit(1, 400 * kSecond)); // already on top
+	CHECK(f.names(byEdit).front() == L"charlie.txt");
+	f.model.setModified(5, true);
+	CHECK(f.model.noteEdit(5, 410 * kSecond));
+	CHECK(f.names(byEdit) == W({ L"new 2", L"charlie.txt", L"bravo.txt", L"Delta.txt", L"new 1" }));
+
+	// More typing in the first one keeps the order: no rebuild of the list.
+	const auto revision = f.model.editRevision();
+	CHECK_FALSE(f.model.noteEdit(5, 420 * kSecond));
+	CHECK(f.model.find(5)->lastEdit() == 420 * kSecond);
+	CHECK_FALSE(f.model.noteEdit(5, 420 * kSecond + 100 * kFileTimePerMs)); // within the throttle time
+	CHECK(f.model.find(5)->lastEdit() == 420 * kSecond);
+	CHECK(f.model.editRevision() == revision);
+
+	// The changes in charlie are undone: the file's own time counts again.
+	CHECK(f.model.setModified(1, false));
+	CHECK(f.model.editRevision() != revision);
+	CHECK(f.names(byEdit) == W({ L"new 2", L"bravo.txt", L"Delta.txt", L"charlie.txt", L"new 1" }));
+
+	// Delta is written by another program: above the other files without changes,
+	// below the document with unsaved changes.
+	CHECK(f.model.setFileTimes(4, 20 * kSecond, 500 * kSecond));
+	CHECK(f.names(byEdit) == W({ L"new 2", L"Delta.txt", L"bravo.txt", L"charlie.txt", L"new 1" }));
+
+	// Untitled Documents First applies.
+	CHECK(f.names({ SortOrder::LastEdit, true }) ==
+	      W({ L"new 2", L"new 1", L"Delta.txt", L"bravo.txt", L"charlie.txt" }));
+
+	// Settings key.
+	CHECK(sortOrderFromKey(sortOrderKey(SortOrder::LastEdit)) == SortOrder::LastEdit);
+}
+
+TEST_CASE("Last Edit: the edit history comes first, so documents with an edit bar stand together")
+{
+	constexpr FileTime kSecond = 1000 * kFileTimePerMs;
+	Fixture f;
+	openSample(f);
+	const SortOptions byEdit{ SortOrder::LastEdit, false };
+	f.model.setFileTimes(1, 1, 100 * kSecond); // charlie
+	f.model.setFileTimes(3, 1, 300 * kSecond); // bravo
+	f.model.setFileTimes(4, 1, 900 * kSecond); // Delta: a log that another program writes
+
+	// charlie and new 2 were edited here; neither has a known edit time.
+	CHECK(f.model.setEditOrder({ 1, 5 }));
+	CHECK(f.names(byEdit) == W({ L"charlie.txt", L"new 2", L"Delta.txt", L"bravo.txt", L"new 1" }));
+	const auto revision = f.model.editRevision();
+	CHECK_FALSE(f.model.setEditOrder({ 1, 5 }));
+	CHECK(f.model.editRevision() == revision);
+
+	// The log is written again, and charlie is saved: nothing moves.
+	f.model.setFileTimes(4, 1, 1000 * kSecond);
+	f.model.setFileTimes(1, 1, 1100 * kSecond);
+	f.model.setModified(1, true);
+	f.model.setModified(1, false);
+	CHECK(f.names(byEdit) == W({ L"charlie.txt", L"new 2", L"Delta.txt", L"bravo.txt", L"new 1" }));
+
+	// Unsaved changes of long ago, no longer in the history: right after it.
+	f.model.setModified(3, true);
+	CHECK(f.names(byEdit) == W({ L"charlie.txt", L"new 2", L"bravo.txt", L"Delta.txt", L"new 1" }));
+
+	// Untitled Documents First keeps that order in both groups.
+	CHECK(f.names({ SortOrder::LastEdit, true }) ==
+	      W({ L"new 2", L"new 1", L"charlie.txt", L"bravo.txt", L"Delta.txt" }));
+
+	// The history is cleared: unsaved changes first, then the files' times.
+	CHECK(f.model.setEditOrder({}));
+	CHECK(f.names(byEdit) == W({ L"bravo.txt", L"charlie.txt", L"Delta.txt", L"new 1", L"new 2" }));
+}
+
 TEST_CASE("Untitled Documents First with every sort order")
 {
 	Fixture f;

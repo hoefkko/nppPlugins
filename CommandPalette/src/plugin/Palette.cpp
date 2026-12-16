@@ -211,11 +211,14 @@ HICON Palette::iconFor(const Item& item, int size)
 		case IconKind::Recent: return themed(IDI_CP_RECENT_L, IDI_CP_RECENT_D);
 		case IconKind::Help: return themed(IDI_CP_HELP_L, IDI_CP_HELP_D);
 		case IconKind::FileType: return _icons.fileTypeIcon(item.iconFile, size);
-		case IconKind::Modified: return _icons.resourceIcon(IDI_CP_MODIFIED, size);
-		case IconKind::ReadOnly: return _icons.resourceIcon(IDI_CP_READONLY, size);
 		case IconKind::Untitled: return _icons.resourceIcon(IDI_CP_UNTITLED, size);
 	}
 	return nullptr;
+}
+
+HICON Palette::readOnlyBadge(int size)
+{
+	return _icons.resourceIcon(IDI_CP_READONLY, size);
 }
 
 void Palette::preview(const Item& item)

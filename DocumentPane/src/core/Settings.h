@@ -12,14 +12,19 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dp {
 
-// Kate's shade base colours. The defaults are a 50 % mix of these with the
+// The default tint of viewed documents is a 50 % mix of this purple with the
 // actual list background (see Settings::effectiveViewShade).
-constexpr Color kViewShadeBase = makeColor(0x9B, 0x59, 0xB6); // purple
-constexpr Color kEditShadeBase = makeColor(0x3D, 0xAE, 0xE9); // blue
+constexpr Color kViewShadeBase = makeColor(0x9B, 0x59, 0xB6);
+
+// The edit bar is narrow, so its default is a full colour instead of a mix, a
+// darker blue on a light list.
+constexpr Color kEditBarOnDark = makeColor(0x3D, 0xAE, 0xE9);
+constexpr Color kEditBarOnLight = makeColor(0x1A, 0x86, 0xD0);
 
 struct Settings
 {
@@ -41,9 +46,11 @@ struct Settings
 	std::vector<std::wstring> customOrder; // keys (full path, or name for untitled)
 	std::vector<std::wstring> viewHistory; // keys, most recent first
 	std::vector<std::wstring> editHistory;
+	// When documents with unsaved changes were last edited: their file does not tell.
+	std::vector<std::pair<FileTime, std::wstring>> editTimes;
 
 	Color effectiveViewShade(Color listBackground) const { return viewShade.value_or(mixHalf(listBackground, kViewShadeBase)); }
-	Color effectiveEditShade(Color listBackground) const { return editShade.value_or(mixHalf(listBackground, kEditShadeBase)); }
+	Color effectiveEditBar(Color listBackground) const;
 
 	bool load(const std::filesystem::path& file);
 	bool save(const std::filesystem::path& file) const;

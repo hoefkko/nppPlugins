@@ -172,9 +172,8 @@ void Controller::notify(SCNotification* n)
 				if (n->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
 				{
 					const DocId id = bufferOfScintilla(hwndFrom);
-					if (!_ownEdit && _model.contains(id) && _history.touchEdit(id, ::GetTickCount64()) &&
-					    _settings.shadingEnabled)
-						refreshPane(kRefreshRepaint);
+					if (!_ownEdit && _model.contains(id))
+						noteUserEdit(id);
 				}
 				break;
 			case SCN_SAVEPOINTLEFT:
@@ -188,7 +187,7 @@ void Controller::notify(SCNotification* n)
 				if (reached && d->changedOnDisk)
 					resetDiskBaseline(id); // reloaded from disk
 				if (_model.setModified(id, !reached))
-					refreshPane(kRefreshRepaint);
+					refreshState();
 				// Notepad++ may keep the document dirty (unsynced, loaded from a
 				// snapshot). It updates its tab icon after plugins are notified,
 				// so read the final state a moment later.
@@ -344,7 +343,7 @@ void Controller::notify(SCNotification* n)
 					const Document* d = _model.find(id);
 					const bool modified = _api.sciCurrent(SCI_GETMODIFY) != 0;
 					if (d && !d->modified && modified && _model.setModified(id, true))
-						refreshPane(kRefreshRepaint);
+						refreshState();
 					queueStatusCheck(id);
 					checkDisk(id);
 				}
@@ -364,7 +363,7 @@ void Controller::notify(SCNotification* n)
 				bool changed = _model.setReadOnly(id, (status & DOCSTATUS_READONLY) != 0);
 				changed |= _model.setModified(id, (status & DOCSTATUS_BUFFERDIRTY) != 0);
 				if (changed)
-					refreshPane(kRefreshRepaint);
+					refreshState();
 			}
 			break;
 
@@ -375,10 +374,9 @@ void Controller::notify(SCNotification* n)
 				const auto id = reinterpret_cast<DocId>(n->nmhdr.hwndFrom);
 				if (_model.contains(id))
 				{
-					bool changed = _history.touchEdit(id, ::GetTickCount64()) && _settings.shadingEnabled;
-					changed |= _model.setModified(id, true);
-					if (changed)
-						refreshPane(kRefreshRepaint);
+					if (_model.setModified(id, true))
+						refreshState();
+					noteUserEdit(id);
 					queueStatusCheck(id);
 				}
 			}
@@ -470,8 +468,11 @@ bool Controller::addDocument(DocId id, const std::unordered_map<DocId, TabIconSt
 	const Document* d = _model.find(id);
 	if (d && !d->untitled)
 	{
-		if (st == TabIconStatus::ReadOnly || isReadOnlyFile(d->path))
+		const DiskState disk = queryDiskState(d->path);
+		if (st == TabIconStatus::ReadOnly || disk.readOnly)
 			_model.setReadOnly(id, true);
+		if (disk.exists)
+			_model.setFileTimes(id, disk.created, disk.lastWrite);
 		if (!isNetworkPath(d->path))
 			resetDiskBaseline(id);
 	}
@@ -485,7 +486,8 @@ bool Controller::addDocument(DocId id, const std::unordered_map<DocId, TabIconSt
 void Controller::removeDocument(DocId id)
 {
 	_model.remove(id);
-	_history.remove(id);
+	if (_history.remove(id))
+		_model.setEditOrder(_history.editHistory());
 	_disk.erase(id);
 	_statusQueue.erase(id);
 	if (_active == id)
@@ -510,14 +512,17 @@ void Controller::resetDiskBaseline(DocId id)
 		_disk.erase(id);
 		_model.setDeletedOnDisk(id, false);
 		_model.setChangedOnDisk(id, false);
+		_model.setFileTimes(id, 0, 0);
 		return;
 	}
 	const DiskState st = queryDiskState(d->path);
 	_disk[id] = Baseline{ st.exists, st.lastWrite };
 	bool changed = _model.setChangedOnDisk(id, false);
 	changed |= _model.setDeletedOnDisk(id, !st.exists);
+	if (st.exists) // the times of a deleted file stay as they were
+		changed |= _model.setFileTimes(id, st.created, st.lastWrite);
 	if (changed)
-		refreshPane(kRefreshRepaint);
+		refreshState();
 }
 
 void Controller::checkDisk(DocId id)
@@ -541,9 +546,10 @@ void Controller::checkDisk(DocId id)
 			b = Baseline{ true, st.lastWrite };
 		else if (b.lastWrite != st.lastWrite)
 			changed |= _model.setChangedOnDisk(id, true);
+		changed |= _model.setFileTimes(id, st.created, st.lastWrite);
 	}
 	if (changed)
-		refreshPane(kRefreshRepaint);
+		refreshState();
 }
 
 void Controller::pollDisk()
@@ -608,7 +614,7 @@ void Controller::processStatusChecks()
 	}
 	_statusQueue.clear();
 	if (changed)
-		refreshPane(kRefreshRepaint);
+		refreshState();
 }
 
 void Controller::scheduleReconcile()
@@ -727,6 +733,25 @@ void Controller::refreshPane(unsigned flags)
 {
 	if (_pane)
 		_pane->requestRefresh(flags);
+}
+
+void Controller::refreshState()
+{
+	refreshPane(_settings.sort.order == SortOrder::LastEdit ? kRefreshRepaint | kRefreshRows : kRefreshRepaint);
+}
+
+void Controller::noteUserEdit(DocId id)
+{
+	bool moved = _model.noteEdit(id, currentFileTime());
+	if (_history.touchEdit(id, ::GetTickCount64()))
+	{
+		moved |= _model.setEditOrder(_history.editHistory());
+		if (_settings.shadingEnabled)
+			refreshPane(kRefreshRepaint);
+	}
+	// With Last Edit the row moves up: keep it in view.
+	if (moved && _settings.sort.order == SortOrder::LastEdit)
+		refreshPane(kRefreshRows | kRefreshSelection);
 }
 
 void Controller::updateMenuCheck()
@@ -1231,7 +1256,8 @@ void Controller::setUntitledFirst(bool on)
 void Controller::clearHistory()
 {
 	_history.clear();
-	refreshPane(kRefreshRepaint);
+	_model.setEditOrder(_history.editHistory());
+	refreshState(); // Last Edit goes by the files' times now
 }
 
 bool Controller::canReorderRows() const noexcept
@@ -1432,8 +1458,17 @@ std::optional<COLORREF> Controller::rowShade(DocId id, COLORREF listBack) const
 {
 	if (!_settings.shadingEnabled)
 		return std::nullopt;
-	const auto c = _history.background(id, listBack, _settings.effectiveViewShade(listBack),
-	                                   _settings.effectiveEditShade(listBack));
+	const auto c = _history.viewTint(id, listBack, _settings.effectiveViewShade(listBack));
+	if (!c)
+		return std::nullopt;
+	return static_cast<COLORREF>(*c);
+}
+
+std::optional<COLORREF> Controller::rowEditBar(DocId id, COLORREF listBack) const
+{
+	if (!_settings.shadingEnabled)
+		return std::nullopt;
+	const auto c = _history.editBar(id, listBack, _settings.effectiveEditBar(listBack));
 	if (!c)
 		return std::nullopt;
 	return static_cast<COLORREF>(*c);
@@ -1484,6 +1519,10 @@ void Controller::captureState(bool withVisibility)
 	};
 	_settings.viewHistory = keys(_history.viewHistory());
 	_settings.editHistory = keys(_history.editHistory());
+	_settings.editTimes.clear();
+	for (const auto& d : _model.documents())
+		if (d->modified && d->editTime != 0)
+			_settings.editTimes.emplace_back(d->editTime, DocumentModel::keyOf(*d));
 }
 
 void Controller::restoreHistories()
@@ -1496,6 +1535,11 @@ void Controller::restoreHistories()
 		return out;
 	};
 	_history.setHistories(ids(_settings.viewHistory), ids(_settings.editHistory));
+	_model.setEditOrder(_history.editHistory());
+	// For documents that come back with their unsaved changes. A saved document
+	// ignores it: its file has the time (Document::lastEdit).
+	for (const auto& [time, key] : _settings.editTimes)
+		_model.noteEdit(_model.findByKey(key), time);
 }
 
 void Controller::saveSettings()

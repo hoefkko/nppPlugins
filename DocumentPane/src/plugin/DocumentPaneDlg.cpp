@@ -52,6 +52,7 @@ enum : UINT
 	ID_CTX_SORT_NAME,
 	ID_CTX_SORT_PATH,
 	ID_CTX_SORT_OPENING,
+	ID_CTX_SORT_LASTEDIT,
 	ID_CTX_SORT_CUSTOM,
 	ID_CTX_SORT_TAB,
 	ID_CTX_UNTITLEDFIRST,
@@ -62,6 +63,7 @@ enum : UINT
 	ID_CTX_MOVETOOTHERVIEW,    // the multiple selection
 	ID_CTX_MOVEONETOOTHERVIEW, // the clicked document
 	ID_CTX_SELECTUNTITLED,
+	ID_CTX_CLOSEUNTITLED,
 };
 
 struct ToolbarButton
@@ -110,6 +112,8 @@ DocumentPaneDlg::~DocumentPaneDlg()
 		::ImageList_Destroy(_rowImages);
 	if (_font)
 		::DeleteObject(_font);
+	if (_boldFont)
+		::DeleteObject(_boldFont);
 	if (_panelBrush)
 		::DeleteObject(_panelBrush);
 	if (_editBrush)
@@ -219,7 +223,7 @@ void DocumentPaneDlg::createChildren()
 	ListView_InsertColumn(_list, 0, &col);
 	::SetWindowSubclass(_list, listSubclassProc, kSubclassId, reinterpret_cast<DWORD_PTR>(this));
 	if (HWND tip = ListView_GetToolTips(_list))
-		::SendMessageW(tip, TTM_SETMAXTIPWIDTH, 0, 2000); // allow the two-line tooltip
+		::SendMessageW(tip, TTM_SETMAXTIPWIDTH, 0, 2000); // allow tooltips of several lines
 
 	// Tooltip for the clear button.
 	if (HWND tip = ::CreateWindowExW(0, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP, 0, 0, 0, 0, _hSelf, nullptr,
@@ -259,6 +263,9 @@ void DocumentPaneDlg::applyDpi()
 	if (_font)
 		::DeleteObject(_font);
 	_font = createUiFont(_dpi);
+	if (_boldFont)
+		::DeleteObject(_boldFont);
+	_boldFont = createBoldFont(_font);
 	for (HWND h : { _filter, _filterClear, _list, _toolbar })
 		::SendMessageW(h, WM_SETFONT, reinterpret_cast<WPARAM>(_font), TRUE);
 
@@ -712,37 +719,58 @@ void DocumentPaneDlg::drawRow(HDC hdc, int row, const RECT& rc)
 	else if (auto shade = _c.rowShade(id, _pal.listBack))
 		back = *shade;
 
+	// The bar of edited documents has its own strip at the start of the row, which
+	// keeps the list's background, so neither the tint nor the selection hides it.
+	RECT rowRc = rc;
+	if (_c.settings().shadingEnabled)
+	{
+		const int barWidth = scaleForDpi(4, _dpi);
+		rowRc.left += barWidth + scaleForDpi(3, _dpi);
+		RECT strip{ rc.left, rc.top, rowRc.left, rc.bottom };
+		HBRUSH stripBr = ::CreateSolidBrush(_pal.listBack);
+		::FillRect(hdc, &strip, stripBr);
+		::DeleteObject(stripBr);
+		if (auto bar = _c.rowEditBar(id, _pal.listBack))
+		{
+			strip.right = strip.left + barWidth;
+			HBRUSH barBr = ::CreateSolidBrush(*bar);
+			::FillRect(hdc, &strip, barBr);
+			::DeleteObject(barBr);
+		}
+	}
+
 	HBRUSH br = ::CreateSolidBrush(back);
-	::FillRect(hdc, &rc, br);
+	::FillRect(hdc, &rowRc, br);
 	::DeleteObject(br);
 
 	const int pad = scaleForDpi(4, _dpi);
-	int x = rc.left + pad;
+	int x = rowRc.left + pad;
 
-	HICON icon = nullptr;
-	if (d->modified)
-		icon = _c.icons().resourceIcon(IDI_MODIFIED, _iconSize);
-	else if (d->readOnly)
-		icon = _c.icons().resourceIcon(IDI_READONLY, _iconSize);
-	else if (d->untitled)
-		icon = _c.icons().resourceIcon(IDI_UNTITLED, _iconSize);
-	else
-		icon = _c.icons().fileTypeIcon(d->fileName, _iconSize);
-	if (icon)
-		::DrawIconEx(hdc, x, rc.top + (rc.bottom - rc.top - _iconSize) / 2, icon, _iconSize, _iconSize, 0, nullptr, DI_NORMAL);
+	// The icon always tells the type; a lock in its corner means read-only.
+	const int iconTop = rc.top + (rc.bottom - rc.top - _iconSize) / 2;
+	if (HICON icon = d->untitled ? _c.icons().resourceIcon(IDI_UNTITLED, _iconSize)
+	                             : _c.icons().fileTypeIcon(d->fileName, _iconSize))
+		::DrawIconEx(hdc, x, iconTop, icon, _iconSize, _iconSize, 0, nullptr, DI_NORMAL);
+	if (d->readOnly)
+		if (HICON lock = _c.icons().resourceIcon(IDI_READONLY, _iconSize))
+			::DrawIconEx(hdc, x, iconTop, lock, _iconSize, _iconSize, 0, nullptr, DI_NORMAL);
 	x += _iconSize + pad;
-
-	const bool showClose = _c.settings().closeButtonOnHover && row == _hotRow && _dragDoc == kNoDoc;
-	RECT textRc{ x, rc.top, rc.right - pad, rc.bottom };
-	if (showClose)
-		textRc.right = closeButtonRect(row).left - pad;
 
 	COLORREF text = _pal.listText;
 	if (selected)
 		text = _pal.selText;
 	else if (d->isUnavailable())
 		text = _pal.dimText;
-	HGDIOBJ oldFont = ::SelectObject(hdc, _font);
+	// Unsaved changes: an asterisk before the name (a narrow panel would cut it
+	// off after the name) and the name in bold.
+	x = drawModifiedColumn(hdc, x, rc, d->modified, _boldFont, text, _dpi);
+
+	const bool showClose = _c.settings().closeButtonOnHover && row == _hotRow && _dragDoc == kNoDoc;
+	RECT textRc{ x, rc.top, rc.right - pad, rc.bottom };
+	if (showClose)
+		textRc.right = closeButtonRect(row).left - pad;
+
+	HGDIOBJ oldFont = ::SelectObject(hdc, d->modified && _boldFont ? _boldFont : _font);
 	::SetBkMode(hdc, TRANSPARENT);
 	::SetTextColor(hdc, text);
 	const UINT format = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX | DT_LEFT;
@@ -758,6 +786,7 @@ void DocumentPaneDlg::drawRow(HDC hdc, int row, const RECT& rc)
 		if (hintRc.right - hintRc.left >= scaleForDpi(24, _dpi))
 		{
 			const std::wstring hint = str::FolderHintPrefix + d->folderHint;
+			::SelectObject(hdc, _font);
 			if (!selected)
 				::SetTextColor(hdc, _pal.dimText);
 			::DrawTextW(hdc, hint.c_str(), static_cast<int>(hint.size()), &hintRc, format);
@@ -1000,6 +1029,30 @@ INT_PTR CALLBACK DocumentPaneDlg::run_dlgProc(UINT message, WPARAM wParam, LPARA
 	return DockingDlgInterface::run_dlgProc(message, wParam, lParam);
 }
 
+std::wstring DocumentPaneDlg::tooltipDetails(const Document& d) const
+{
+	std::wstring text;
+	auto line = [&text](const wchar_t* label, const std::wstring& value) {
+		if (!value.empty())
+			text += std::wstring(L"\n") + label + value;
+	};
+	line(str::TipLastEdited, formatFileTime(d.lastEdit()));
+	line(str::TipCreated, formatFileTime(d.created));
+	if (_c.settings().shadingEnabled)
+	{
+		// What the row's colours say.
+		auto rank = [](int r) { return r > 0 ? std::wstring(str::TipRanks[r - 1]) : std::wstring(); };
+		static_assert(std::size(str::TipRanks) == ShadingHistory::kMaxEntries);
+		line(str::TipViewedRank, rank(_c.history().viewRank(d.id)));
+		line(str::TipEditedRank, rank(_c.history().editRank(d.id)));
+	}
+	if (d.deletedOnDisk && !d.untitled)
+		line(L"", str::TipDeletedOnDisk);
+	else if (d.changedOnDisk && !d.untitled)
+		line(L"", str::TipModifiedOnDisk);
+	return text;
+}
+
 INT_PTR DocumentPaneDlg::onNotify(NMHDR* hdr)
 {
 	if (hdr->hwndFrom == _list)
@@ -1048,13 +1101,11 @@ INT_PTR DocumentPaneDlg::onNotify(NMHDR* hdr)
 				if (!d || !tip->pszText || tip->cchTextMax <= 0)
 					return 0;
 				std::wstring text = d->path; // untitled: their name
-				if (d->deletedOnDisk && !d->untitled)
-					text += std::wstring(L"\n") + str::TipDeletedOnDisk;
-				else if (d->changedOnDisk && !d->untitled)
-					text += std::wstring(L"\n") + str::TipModifiedOnDisk;
+				const std::wstring details = tooltipDetails(*d);
 				const size_t max = static_cast<size_t>(tip->cchTextMax) - 1;
-				if (text.size() > max)
-					text = L"…" + text.substr(text.size() - max + 1); // keep the end of very long paths
+				if (text.size() + details.size() > max && details.size() < max)
+					text = L"…" + text.substr(text.size() + details.size() - max + 1); // keep the end of very long paths
+				text += details;
 				wcsncpy_s(tip->pszText, static_cast<size_t>(tip->cchTextMax), text.c_str(), _TRUNCATE);
 				return 0;
 			}
@@ -1533,7 +1584,7 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 		::AppendMenuW(menu, MF_STRING, ID_CTX_CLOSESELECTED, text);
 		::swprintf_s(text, str::CtxSaveSelectedFmt, static_cast<int>(selection.size()));
 		::AppendMenuW(menu, MF_STRING, ID_CTX_SAVESELECTED, text);
-		::AppendMenuW(menu, MF_STRING, ID_CTX_COPYLOCATIONS, str::CtxCopyFullPathNames);
+		::AppendMenuW(menu, MF_STRING, ID_CTX_COPYLOCATIONS, str::CtxCopyFullFilePaths);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_MOVETOOTHERVIEW, str::CtxMoveToOtherView);
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 	}
@@ -1563,7 +1614,7 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 		::AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(openWith), str::CtxOpenWith);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_OPEN, str::CtxOpen);
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-		::AppendMenuW(menu, MF_STRING, ID_CTX_COPYLOCATION, str::CtxCopyLocation);
+		::AppendMenuW(menu, MF_STRING, ID_CTX_COPYLOCATION, str::CtxCopyFullFilePath);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_RENAME, str::CtxRename);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_DELETE, str::CtxDelete);
 		::AppendMenuW(menu, MF_STRING, ID_CTX_RELOAD, str::CtxReload);
@@ -1600,6 +1651,10 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 		}
 	}
 	::AppendMenuW(menu, MF_STRING | (anyUntitled ? 0u : MF_GRAYED), ID_CTX_SELECTUNTITLED, str::CtxSelectUntitled);
+	// The command of the plugin menu: also for untitled documents the filter hides.
+	const auto& docs = _c.model().documents();
+	const bool untitledOpen = std::any_of(docs.begin(), docs.end(), [](const auto& u) { return u->untitled; });
+	::AppendMenuW(menu, MF_STRING | (untitledOpen ? 0u : MF_GRAYED), ID_CTX_CLOSEUNTITLED, str::MenuCloseUntitled);
 	::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
 	const SortOptions& so = _c.settings().sort;
@@ -1607,6 +1662,7 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_NAME, str::SortName);
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_PATH, str::SortPath);
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_OPENING, str::SortOpening);
+	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_LASTEDIT, str::SortLastEdit);
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_CUSTOM, str::SortCustom);
 	::AppendMenuW(sortMenu, MF_STRING, ID_CTX_SORT_TAB, str::SortTab);
 	UINT checked = ID_CTX_SORT_NAME;
@@ -1615,6 +1671,7 @@ void DocumentPaneDlg::onContextMenu(POINT screenPt, int row)
 		case SortOrder::DocumentName: checked = ID_CTX_SORT_NAME; break;
 		case SortOrder::DocumentPath: checked = ID_CTX_SORT_PATH; break;
 		case SortOrder::OpeningOrder: checked = ID_CTX_SORT_OPENING; break;
+		case SortOrder::LastEdit: checked = ID_CTX_SORT_LASTEDIT; break;
 		case SortOrder::CustomSorting: checked = ID_CTX_SORT_CUSTOM; break;
 		case SortOrder::TabOrder: checked = ID_CTX_SORT_TAB; break;
 	}
@@ -1665,10 +1722,12 @@ void DocumentPaneDlg::runContextCommand(int cmd, DocId doc)
 		case ID_CTX_MOVETOOTHERVIEW: _c.moveToOtherView(selectedDocuments()); break;
 		case ID_CTX_MOVEONETOOTHERVIEW: _c.moveToOtherView({ doc }); break;
 		case ID_CTX_SELECTUNTITLED: selectUntitled(); break;
+		case ID_CTX_CLOSEUNTITLED: _c.closeUntitledDocuments(); break;
 		case ID_CTX_PRINT: _c.printDocument(doc); break;
 		case ID_CTX_SORT_NAME: _c.setSortOrder(SortOrder::DocumentName); break;
 		case ID_CTX_SORT_PATH: _c.setSortOrder(SortOrder::DocumentPath); break;
 		case ID_CTX_SORT_OPENING: _c.setSortOrder(SortOrder::OpeningOrder); break;
+		case ID_CTX_SORT_LASTEDIT: _c.setSortOrder(SortOrder::LastEdit); break;
 		case ID_CTX_SORT_CUSTOM: _c.setSortOrder(SortOrder::CustomSorting); break;
 		case ID_CTX_SORT_TAB: _c.setSortOrder(SortOrder::TabOrder); break;
 		case ID_CTX_UNTITLEDFIRST: _c.setUntitledFirst(!_c.settings().sort.untitledFirst); break;

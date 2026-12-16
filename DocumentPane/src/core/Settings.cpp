@@ -16,7 +16,29 @@ constexpr const wchar_t* kShading = L"Shading";
 constexpr const wchar_t* kCustomOrder = L"CustomOrder";
 constexpr const wchar_t* kViewHistory = L"ViewHistory";
 constexpr const wchar_t* kEditHistory = L"EditHistory";
+constexpr const wchar_t* kEditTimes = L"EditTimes";
+
+// "<time>|<key>"; a time of 0 is never stored, so it stands for a bad entry.
+std::pair<FileTime, std::wstring> parseEditTime(const std::wstring& s)
+{
+	FileTime t = 0;
+	size_t i = 0;
+	for (; i < s.size() && i < 19 && s[i] >= L'0' && s[i] <= L'9'; ++i)
+		t = t * 10 + static_cast<FileTime>(s[i] - L'0');
+	if (i == 0 || i + 1 >= s.size() || s[i] != L'|')
+		return {};
+	return { t, s.substr(i + 1) };
+}
 } // namespace
+
+Color Settings::effectiveEditBar(Color listBackground) const
+{
+	if (editShade)
+		return *editShade;
+	const int luminance =
+	    (colorRed(listBackground) * 299 + colorGreen(listBackground) * 587 + colorBlue(listBackground) * 114) / 1000;
+	return luminance < 128 ? kEditBarOnDark : kEditBarOnLight;
+}
 
 Color Settings::mixHalf(Color a, Color b)
 {
@@ -72,6 +94,10 @@ bool Settings::load(const std::filesystem::path& file)
 	customOrder = ini.getList(kCustomOrder);
 	viewHistory = ini.getList(kViewHistory);
 	editHistory = ini.getList(kEditHistory);
+	editTimes.clear();
+	for (const auto& s : ini.getList(kEditTimes))
+		if (auto entry = parseEditTime(s); entry.first != 0)
+			editTimes.push_back(std::move(entry));
 	return true;
 }
 
@@ -92,6 +118,10 @@ bool Settings::save(const std::filesystem::path& file) const
 	ini.setList(kCustomOrder, customOrder);
 	ini.setList(kViewHistory, viewHistory);
 	ini.setList(kEditHistory, editHistory);
+	std::vector<std::wstring> times;
+	for (const auto& [time, key] : editTimes)
+		times.push_back(std::to_wstring(time) + L"|" + key);
+	ini.setList(kEditTimes, times);
 	return ini.save(file);
 }
 

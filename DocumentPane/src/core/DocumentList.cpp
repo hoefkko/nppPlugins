@@ -49,13 +49,19 @@ void DocumentList::rebuild()
 	// right after them, unless one of the two groups is empty.
 	const bool separate = _options.effectiveUntitledFirst() && untitled > 0 && untitled < docs.size();
 	_separatorRow = separate ? static_cast<int>(untitled) : -1;
-	_builtRevision = _model.revision();
+	_builtRevision = modelRevision();
 	_dirty = false;
+}
+
+std::uint64_t DocumentList::modelRevision() const
+{
+	// Both only go up, so their sum changes when either does. Another sort order sets _dirty.
+	return _model.revision() + (_options.order == SortOrder::LastEdit ? _model.editRevision() : 0);
 }
 
 bool DocumentList::rebuildIfNeeded()
 {
-	if (!_dirty && _builtRevision == _model.revision())
+	if (!_dirty && _builtRevision == modelRevision())
 		return false;
 	rebuild();
 	return true;

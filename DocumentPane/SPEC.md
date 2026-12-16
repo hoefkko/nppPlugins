@@ -26,39 +26,53 @@ out of scope for now, but the model keeps each document's folder so it can be ad
 - Live updates from Notepad++ notifications, no full rebuild and no flicker. Session
   loads are batched (collect, then apply on a 0 ms timer). Must stay instant with 2,000
   documents: owner-data ListView, cached sort keys.
-- Row: state icon (modified > read-only > shell file-type icon; untitled = plain page),
-  file name, and for a file name that several open documents share the folder that tells
+- Row: the shell's file-type icon (untitled = plain page), always visible, with a small lock
+  in its corner when read-only; a fixed narrow column with an asterisk for unsaved changes
+  (before the name, so a narrow panel does not cut it off; fixed, so names stay aligned and
+  do not move while typing); the file name, bold with unsaved changes, and for a file name that several open documents share the folder that tells
   them apart, dimmed: `app.xml — server\conf` (the shortest end of the path that no other
   document of that name has; gone when the name is no longer shared). Kate's `name (2)`
   counter is not shown any more; it is still the display name that sorting uses and that
-  other plugins get. Tooltip with full path plus "modified by another application" /
-  "deleted on disk". Missing or unloadable files are drawn dimmed.
+  other plugins get. Tooltip with the full path, the last edit date, the file's creation
+  date, the document's places in the view and edit histories (while shading is on), and
+  "modified by another application" / "deleted on disk". Missing or unloadable files are drawn dimmed.
 - **The active document is always the selected row**, highlighted even without focus.
   A click activates and returns focus to the editor; the panel only keeps focus via
   Show Active Document, Filter Documents, or a click in the filter field.
 - Multiple selection (Ctrl/Shift+click, Ctrl+A) for closing several documents with one
-  combined Save / Discard / Cancel question, and for Save, Copy Full Path Names (one
+  combined Save / Discard / Cancel question, and for Save, Copy Full File Paths (one
   per line) and Move to Other View. It never changes the active document.
 - The panel's title shows the number of documents (`Documents - 37`), or how many of them
   the filter shows (`Documents - 5 of 37`).
 
-### Recently used shading (Kate's formula)
+### Recently used shading
 - Two histories, most recent first, max **10** each: **viewed** (activated) and
   **edited** (text changed, throttled to once per document per 500 ms; Replace All counts).
-- Viewed documents are tinted **purple** (`#9B59B6`), edited ones get **blue**
-  (`#3DAEE9`) mixed in, strongest for the most recent. Defaults are 50 % of the actual
-  list background mixed with those colours, recomputed on theme/dark-mode changes.
-- The exact formula is in `ShadingHistory` and its tests; it must keep matching Kate.
+- The two are shown apart, because one colour cannot show two things legibly: the background
+  tint shows *viewed* only, a bar at the start of the row shows *edited* only. Three strengths
+  each, for places 1-3, 4-6 and 7-10. The bar has its own strip with the list's background, so
+  the selection does not hide it.
+- Default colours: the tint is 50 % of the actual list background mixed with purple (`#9B59B6`);
+  the bar is `#1A86D0` on a light list, `#3DAEE9` on a dark one.
+- Default colours are recomputed on theme/dark-mode changes.
 - Both histories are **persisted** (by path) so the shading survives a restart.
   Clear History empties them.
 
 ### Sorting and filtering
-- Sort orders: Document Name (default), Document Path, Opening Order, Custom Sorting, Tab Order.
-  Name and path compare case-insensitively, locale-aware, natural numbers (`file2` < `file10`).
+- Sort orders: Document Name (default), Document Path, Opening Order, Last Edit, Custom
+  Sorting, Tab Order. Name and path compare case-insensitively, locale-aware, natural numbers (`file2` < `file10`).
 - *Untitled Documents First* puts never-saved documents on top; disabled with Custom Sorting
   and Tab Order. A separator like a menu's (an empty row with a line across its middle)
   stands between the untitled documents and the others. It is shown only when both groups
   have visible rows, cannot be selected, clicked or hovered, and the keyboard skips it.
+- Last Edit, in three groups: the documents in the edit history (the ones with an edit bar) in
+  the order of that history, so they always stand together; then the other documents with unsaved
+  changes; then the rest. The last two groups go by the last edit, most recent first: the file's
+  last write time, or with unsaved changes the last text change in Notepad++ when that is later.
+  The tooltip shows that time. So a file that another program writes (a log) moves up only among
+  the files the user did not edit, and undoing back to the saved text keeps the document's place.
+  Never edited untitled documents have no time and come last. After Clear History only the last two
+  groups are left. The times of unsaved changes are saved with the settings, because no file has them.
 - Custom Sorting: drag rows to reorder (insertion marker); new documents go to the end;
   order is saved by full path (untitled by name).
 - Tab Order: the order of the tabs on Notepad++'s tab bars, main view first, then the other
@@ -84,9 +98,10 @@ out of scope for now, but the model keeps each document's folder so it can be ad
 - Close Other closes one by one and stops when the user cancels a Notepad++ prompt.
 - Close Untitled Documents: empty ones close silently; for ones with text, one dialog
   (Save… / Discard / Cancel). Discard empties the buffer first so Notepad++ doesn't ask again.
-- Context menu: Open With ▸, Open…, Copy Location, Rename…, Delete, Reload, Open
+  In the plugin menu and in the context menu (greyed out without untitled documents).
+- Context menu: Open With ▸, Open…, Copy Full File Path, Rename…, Delete, Reload, Open
   Containing Folder, Close, Close Other, Print…, Sort By ▸, Clear History. On a multiple
-  selection: Close / Save N Selected Documents, Copy Full Path Names, Move to Other View.
+  selection: Close / Save N Selected Documents, Copy Full File Paths, Move to Other View.
   Move to Other View is also there for a single document. Select Untitled Documents
   (always in the menu) selects every untitled row that is shown, in any sort order. Empty new documents moved
   together all arrive (see `DEVIATIONS.md`, 12). Pin Document
@@ -94,9 +109,9 @@ out of scope for now, but the model keeps each document's folder so it can be ad
 - Drag a saved document out as `CF_HDROP`; files dropped from Explorer are opened.
 
 ### Settings
-`DocumentPane.ini` (UTF-8) in the plugin config folder: shading on/off and colours,
-sort order, untitled first, toolbar, hover close button (off), middle-click close (off),
-panel visibility, custom order, view/edit histories. Context-menu changes save at once.
+`DocumentPane.ini` (UTF-8) in the plugin config folder: shading on/off and
+colours, sort order, untitled first, toolbar, hover close button (off), middle-click close (off),
+panel visibility, custom order, view/edit histories, edit times of unsaved changes. Context-menu changes save at once.
 
 ### For other plugins
 `NPPM_MSGTOPLUGIN` interface in `../Shared/common/DocumentPaneInterop.h`: get version,

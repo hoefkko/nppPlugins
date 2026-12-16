@@ -2,7 +2,7 @@
 
 A dockable **Documents** panel for Notepad++ that lists all open documents and
 behaves like the Documents panel of the KDE editor Kate in its *list mode*:
-one row per document, live updates, Kate's background shading of recently
+one row per document, live updates, background shading of recently
 viewed and edited documents, several sort orders, a regex filter, close buttons,
 drag and drop, and Previous/Next Document commands that follow the panel order.
 
@@ -34,12 +34,16 @@ There are no default shortcuts; assign them in **Settings → Shortcut Mapper �
 Next, Show Active Document), a filter field and the list.
 
 - Every open document of both views, once (a document cloned into both views is one row).
-- Icon: modified → red disk; read-only → lock; otherwise the Windows icon for the file type; untitled → a plain page.
+- Icon: the Windows icon for the file type; untitled → a plain page. Read-only documents have a
+  small lock in the corner of it.
+- Unsaved changes: an asterisk before the name and the name in bold. Every row keeps a narrow column
+  free for the asterisk, so the names stay aligned and it is visible in a narrow panel too.
 - Name: the file name. When several open documents have the same file name, each shows the folder
   that tells it apart, dimmed: `app.xml — server\conf`, `app.xml — client\conf`.
 - The panel's title shows how many documents are open (`Documents - 37`), and while filtering how
   many of them are shown (`Documents - 5 of 37`).
-- Tooltip: the full path, plus "modified by another application" / "deleted on disk" when that applies.
+- Tooltip: the full path, when the document was last edited, when the file was created, its places
+  in the view and edit histories ("Viewed: 4th most recent"; while shading is on), plus "modified by another application" / "deleted on disk" when that applies.
 - Files that no longer exist or could not be loaded are drawn with the disabled text colour.
 - The active document is always the selected row, in the highlight colour even without focus.
 - A single click activates a document and gives the keyboard focus back to the editor.
@@ -57,27 +61,34 @@ Next, Show Active Document), a filter field and the list.
   combined question for the ones with unsaved changes (Save… / Discard / Cancel). Discard
   reloads saved files from disk and empties untitled ones, so Notepad++ doesn't ask again.
   The same menu has **Save N Selected Documents** (untitled ones get Notepad++'s Save As dialog),
-  **Copy Full Path Names** (one per line) and **Move to Other View**. Move to Other View is also
+  **Copy Full File Paths** (one per line) and **Move to Other View**. Move to Other View is also
   in the menu of a single document.
 - **Select Untitled Documents** in the right-click menu selects all untitled documents that are
-  shown, also when they are spread over the list (Tab Order), ready for Delete or the commands above.
-- Right-click menu: Open With ▸, Open…, Copy Location, Rename…, Delete, Reload,
-  Open Containing Folder, Close, Close Other, Print…, Sort By ▸, Clear History.
+  shown, also when they are spread over the list (Tab Order), ready for Delete or the commands above. **Close Untitled Documents**
+  below it is the command of the plugin menu: it closes all of them, also the ones a filter hides.
+- Right-click menu: Open With ▸, Open…, Copy Full File Path, Rename…, Delete, Reload,
+  Open Containing Folder, Move to Other View, Close, Close Other, Print…, Select Untitled Documents,
+  Close Untitled Documents, Sort By ▸, Clear History.
 - With **Custom Sorting**, rows can be dragged to a new place (insertion marker shown).
   With **Tab Order**, dragging a row moves its tab on Notepad++'s tab bar (within its own view).
   A saved document can be dragged out to Explorer or another program (`CF_HDROP`).
   Files dropped from Explorer onto the list are opened.
-- Sort orders: Document Name (default), Document Path, Opening Order, Custom Sorting, Tab Order;
+- Sort orders: Document Name (default), Document Path, Opening Order, Last Edit, Custom Sorting, Tab Order;
   "Untitled Documents First" (not with Custom Sorting or Tab Order) lists the never-saved
   documents on top, with a separator (as in a menu) between them and the other documents. **Tab Order** lists the
   documents as their tabs are arranged (main view first, then the other view) and follows when
-  a tab is moved. Name and path sorting are
+  a tab is moved. **Last Edit** puts the documents you edited in Notepad++ on top, the most recent first
+  (the ones with a bar), then other documents with unsaved changes, then the rest by the file's last
+  write time. Files that only another program writes (a log) stay below your own edits; new documents
+  without text come last. Name and path sorting are
   case-insensitive, locale-aware and use natural number order (`file2` before `file10`).
 - The filter matches the file name as a case-insensitive regular expression;
   an invalid expression falls back to a plain substring match. With a forward slash in it,
   the filter matches the full path instead, and `/` stands for either kind of slash:
   `server/` shows everything in a folder named `server`, `conf/app` the `app…` files in `conf`.
-- Background shading of the 10 most recently viewed and edited documents, with Kate's formula.
+- Shading of the 10 most recently viewed and edited documents: the background tint shows how
+  recently a document was viewed, the bar at the start of the row how recently it was edited
+  (three strengths: the last 3, 4 to 6, 7 to 10).
 - Follows Notepad++'s dark mode, per-monitor DPI aware.
 
 ## Build
@@ -109,21 +120,22 @@ Plugins → Document Pane → Settings… (OK / Cancel / Apply):
 | Setting | Default |
 |---|---|
 | Background shading (on/off) | on |
-| Viewed documents' shade | 50 % of the list background mixed with `#9B59B6` |
-| Modified documents' shade | 50 % of the list background mixed with `#3DAEE9` |
+| Viewed documents' colour | 50 % of the list background mixed with `#9B59B6` |
+| Modified documents' colour | `#1A86D0` on a light list, `#3DAEE9` on a dark one |
 | Sort by | Document Name |
 | Untitled documents first | off (disabled with Custom Sorting and Tab Order) |
 | Show toolbar | on |
 | Show close button on hovering | off |
 | Middle click to close documents | off |
 
-"Default colours" returns both shades to the automatic values, which are
+"Default colours" returns both colours to the automatic values, which are
 recomputed whenever the list background changes (dark mode, editor theme).
 
 Everything is stored in `DocumentPane.ini` (UTF-8) in Notepad++'s plugin config
 folder (`%AppData%\Notepad++\plugins\config\` for a normal installation): the
 settings above, the panel visibility, the custom order (by full path; untitled
-documents by name) and the view/edit histories (so the shading survives a restart).
+documents by name), the view/edit histories (so the shading survives a restart) and
+when documents with unsaved changes were last edited.
 Sort By and Untitled Documents First from the context menu are saved at once.
 
 ## Architecture
@@ -134,7 +146,7 @@ src/core/      UI-free logic, unit-tested (IniFile, StringUtil, colours: ../Shar
   DocumentSorter      sort orders, untitled first, custom order (pure functions)
   DocumentFilter      regex / substring matching
   DocumentList        the flat sorted+filtered view of the model, Previous/Next navigation
-  ShadingHistory      view/edit histories and the shading formula
+  ShadingHistory      view/edit histories and the shading colours
   NameDisambiguator   "name (2)" for other plugins, the folder hint for same-named files
   Collator            natural, case-insensitive sort keys (LCMapStringEx on Windows)
   Settings            DocumentPane.ini
@@ -174,6 +186,9 @@ second view next to `DocumentList`; nothing in the list logic depends on the fla
 - "Modified by another application" is detected by polling file time stamps
   (40 files every 1.5 s; for network paths only the active document). Undoing back
   to the save point after an external change clears the note too early.
+- The last edit and creation dates in the tooltip, and the Last Edit order, follow that same
+  polling: a change by another program shows up after a moment, on a network path only once the
+  document is activated.
 - Very long paths (> ~1,000 characters) are shortened at the start in the row tooltip.
   Shell features (Open With, Open Containing Folder, drag out) depend on Explorer's own
   long-path support.
@@ -197,12 +212,16 @@ second view next to `DocumentList`; nothing in the list logic depends on the fla
 - [ ] **Close Untitled**: empty untitled documents close without a question. With text:
       one dialog; *Save…* runs Save As for each (cancel stops), *Discard* closes them without
       further questions, *Cancel* closes nothing (not even the empty ones). Saved documents are never touched.
+      The same from the right-click menu; there it is greyed out without untitled documents.
 - [ ] **Dark mode switch** with the panel open: list, toolbar icons, filter field, shading and
       selection colours follow at once.
+- [ ] **Unsaved changes**: type in a document: the asterisk appears, the name turns bold and does not
+      move; undoing everything or saving removes both. The file-type icon stays. A read-only document
+      shows the lock, also together with the asterisk (edit, then set it read-only).
 - [ ] **150 % and 200 % DPI** (also moving Notepad++ between monitors with different scaling):
       icons, row height, close button and toolbar scale.
 - [ ] **Path longer than 260 characters**: open such a file; name, icon, tooltip, sorting,
-      Copy Location and the modified-on-disk check work.
+      Copy Full File Path and the modified-on-disk check work.
 - [ ] Previous/Next with a filter (visible rows only, wrap-around; hidden active document starts at top/bottom).
 - [ ] Custom Sorting: drag rows, restart Notepad++, the order is kept. New documents go to the end.
 - [ ] Tab Order: the rows are in the order of the tabs. Drag a tab to another place, use Move Tab
@@ -210,13 +229,17 @@ second view next to `DocumentList`; nothing in the list logic depends on the fla
       Untitled Documents First is greyed out. Drag a row up and down: its tab moves to the same place
       and the active document stays the same. With two views, the insertion marker does not leave
       the rows of the dragged document's view.
+- [ ] Last Edit: typing in a document moves it to the top and keeps it in view; undoing
+      all changes and saving keep it there; all rows with a bar stand together; a file changed by another
+      program stays below them. Clear History sorts by unsaved changes and file times. Type in a new
+      document and restart Notepad++: it comes back in the same place. The tooltip's dates match Explorer's.
 - [ ] Same file name in different folders: each row shows the folder that tells it apart, dimmed;
       it disappears when only one of them is left open. Sorting and type-ahead still go by the name.
 - [ ] Title count: `Documents - N` follows opening and closing; with a filter it reads `n of N`.
 - [ ] Path filter: `folder/` shows the documents in that folder, untitled documents are hidden;
       without a slash only the file name is matched.
 - [ ] Multiple selection menu: Save N Selected Documents (modified files are saved, an untitled one
-      asks for a name, Cancel stops), Copy Full Path Names (paste: one path per line), Move to Other View.
+      asks for a name, Cancel stops), Copy Full File Paths (paste: one path per line), Move to Other View.
       The active document is the same afterwards.
 - [ ] Select Untitled Documents: in Tab Order with saved and untitled documents mixed, the command
       selects exactly the untitled rows and the active document stays active; Delete closes them. It is
@@ -228,8 +251,8 @@ second view next to `DocumentList`; nothing in the list logic depends on the fla
       documents and the others. It is not there when there are only untitled or only saved documents
       (also after filtering). It cannot be clicked or selected; Up/Down and Page Up/Down skip it;
       Shift+click and Ctrl+A across it select only documents.
-- [ ] Shading: view and edit several documents; Clear History removes all tints; Replace All in
-      a document counts as an edit.
+- [ ] Shading: view and edit several documents; Clear History removes all tints and bars; Replace All in
+      a document counts as an edit. The bar stays visible on the selected row.
 - [ ] Middle click and hover close button (both off by default).
 - [ ] Keyboard filtering: Filter Documents shortcut from the editor, Ctrl+F in the list, typing in the list,
       Backspace in the list, Escape twice from the filter field.

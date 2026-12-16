@@ -5,7 +5,6 @@
 #include "ShadingHistory.h"
 
 #include <algorithm>
-#include <cmath>
 
 namespace dp {
 
@@ -90,34 +89,29 @@ int ShadingHistory::editRank(DocId id) const
 	return rankIn(_edit, id);
 }
 
-Color ShadingHistory::computeBackground(int hc, int ec, int viewRank, int editRank,
-                                        Color listBackground, Color viewShade, Color editShade)
+namespace {
+
+// Strengths for ranks 1-3, 4-6 and 7-10. The bar is narrow, so it fades less.
+constexpr double kTintSteps[] = { 1.0, 0.55, 0.25 };
+constexpr double kBarSteps[] = { 1.0, 0.65, 0.4 };
+
+std::optional<Color> stepColor(int rank, const double (&steps)[3], Color listBackground, Color color)
 {
-	Color shade = viewShade;
-	if (editRank > 0)
-	{
-		const int v = hc - viewRank;
-		int e = ec - editRank + 1;
-		e = e * e;
-		const int n = std::max(v + e, 1);
-		shade = makeColor((colorRed(viewShade) * v + colorRed(editShade) * e) / n,
-		                  (colorGreen(viewShade) * v + colorGreen(editShade) * e) / n,
-		                  (colorBlue(viewShade) * v + colorBlue(editShade) * e) / n);
-	}
-	double t = 1.0;
-	if (hc > 0)
-		t = std::clamp(static_cast<double>(hc - viewRank + 1) / static_cast<double>(hc), 0.0, 1.0);
-	return mixColors(listBackground, shade, t);
+	if (rank <= 0)
+		return std::nullopt;
+	return mixColors(listBackground, color, steps[std::min((rank - 1) / 3, 2)]);
 }
 
-std::optional<Color> ShadingHistory::background(DocId id, Color listBackground, Color viewShade, Color editShade) const
+} // namespace
+
+std::optional<Color> ShadingHistory::viewTint(DocId id, Color listBackground, Color viewShade) const
 {
-	const int vr = viewRank(id);
-	const int er = editRank(id);
-	if (vr == 0 && er == 0)
-		return std::nullopt;
-	return computeBackground(static_cast<int>(_view.size()), static_cast<int>(_edit.size()), vr, er,
-	                         listBackground, viewShade, editShade);
+	return stepColor(viewRank(id), kTintSteps, listBackground, viewShade);
+}
+
+std::optional<Color> ShadingHistory::editBar(DocId id, Color listBackground, Color barColor) const
+{
+	return stepColor(editRank(id), kBarSteps, listBackground, barColor);
 }
 
 } // namespace dp

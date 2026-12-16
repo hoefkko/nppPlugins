@@ -76,7 +76,6 @@
 #define IDI_NEXT_D              3013
 #define IDI_SHOWACTIVE_L        3014
 #define IDI_SHOWACTIVE_D        3015
-#define IDI_MODIFIED            3016
 #define IDI_READONLY            3017
 #define IDI_UNTITLED            3018
 
